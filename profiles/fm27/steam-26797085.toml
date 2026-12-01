@@ -1,0 +1,21 @@
+# FM27, Steam build 26797085, on Windows. Taken from the original project's profile of this build
+# (tozmoz/FMLibreEditor, "Know Steam build 26797085"), keeping only what this copy reads: its game_ui, tactics_manager,
+# training_manager, prize_money, sponsorships, squad_rules, [national_teams], [layout.tactics] are left out until this
+# copy has the code that reads them.
+name = "FM27 Steam build 26797085"
+edition = 27
+storefront = "steam"
+current_date = 0x58268E0
+retirement_manager = 0x586F870
+
+[plugin]
+size_of_image = 0x1849A000
+link_timestamp = 0x6AFF57A2
+
+[arrays]
+players = 0x587B8B8
+staff = 0x587B900
+clubs = 0x587BA70
+
+[layout.club_finance]
+corporate = 0x8AD
