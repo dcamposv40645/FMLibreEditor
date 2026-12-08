@@ -600,6 +600,11 @@ export const id: Strings = {
     currentAbilityShort: "CA",
     potentialAbility: "Kemampuan potensial",
     potentialAbilityShort: "PA",
+    suggestedAbility: (ability: number) => `CA disarankan ${ability}`,
+    suggestedAbilityTitle:
+      "Nilai atribut, kaki, dan posisi yang diubah, ditambahkan ke kemampuannya saat ini. Dihitung dari para pemain sebuah save; game tidak mengatakan cara menilai atribut, jadi bisa meleset beberapa poin",
+    suggestedAbovePotential: "di atas PA-nya",
+    useSuggestedAbility: "Pakai",
     potentialRange: "Potensi diatur sebagai rentang",
 
     technical: "Teknis",
@@ -648,6 +653,10 @@ export const id: Strings = {
     u21Caps: "Penampilan U21",
     u21Goals: "Gol U21",
     askingPrice: "Harga yang diminta",
+    transferValue: "Nilai transfer",
+    transferValueShort: "Nilai",
+    notForSale: "Tidak dijual",
+    noValueYet: "Belum ada",
     notSet: "Belum diatur",
     reputation: "Reputasi",
     reputationHome: "Kandang",
@@ -835,6 +844,7 @@ export const id: Strings = {
       nation: "Negara",
       club: "Klub",
       contractExpires: "Kontrak",
+      transferValue: "Nilai",
       born: "Lahir",
       currentAbility: "CA",
       potentialAbility: "PA",
@@ -849,6 +859,7 @@ export const id: Strings = {
       nation: "negara",
       club: "klub",
       contractExpires: "akhir kontrak",
+      transferValue: "nilai transfer",
     },
     filters: {
       toggle: "Filter",
@@ -1238,6 +1249,36 @@ export const id: Strings = {
     refused: (label: string, reason: string) => `${label}: ${reason}`,
     rereadFailed: (reason: string) => `Tidak bisa membaca kembali nilainya: ${reason}`,
     dismiss: "Tutup",
+  },
+
+  competitions: {
+    nav: "Kompetisi",
+    title: "Aturan kompetisi",
+    intro:
+      "Beri sebuah kompetisi aturan pertandingan kompetisi lain: berapa pemain cadangan yang didaftarkan dan dipakai. Editor mengubah pengaturan kompetisi, yang ditampilkan layar Aturan-nya, dan setiap pertandingan terjadwalnya, yang diikuti pemilihan skuad.",
+    read: "Baca kompetisi",
+    reading: "Membaca kompetisi… butuh beberapa detik",
+    search: "Cari kompetisi",
+    count: (shown: number, total: number) => `${shown} dari ${total} kompetisi`,
+    name: "Kompetisi",
+    rules: "Aturan",
+    matches: "Pertandingan terjadwal",
+    ruleSet: (code: string) => `Aturan ${code}`,
+    named: (count: number) => `${count} didaftarkan`,
+    sharedWith: (names: string) => `seperti ${names}`,
+    noRules: "Tidak terbaca",
+    useRulesOf: "Pakai aturan dari",
+    pick: "Pilih kompetisi",
+    apply: "Terapkan",
+    applying: "Menerapkan…",
+    applied: (name: string, settings: number, fixtures: number) =>
+      `${name}: aturan diubah di ${settings} pengaturan dan ${fixtures} pertandingan terjadwal. Buka lagi pemilihan skuad untuk melihatnya.`,
+    undo: "Urungkan perubahan terakhir",
+    undone: (name: string) => `${name}: aturannya kembali seperti semula.`,
+    nothingToUndo: "Tidak ada perubahan untuk diurungkan sejak data terakhir dibaca.",
+    cupNote:
+      "Piala menjadwalkan tiap babak setelah undiannya, dan pertandingan baru kembali memakai aturan piala itu: terapkan lagi setelah tiap undian. Musim baru kemungkinan besar mengembalikan aturan tiap kompetisi.",
+    empty: "Tidak ada kompetisi yang cocok",
   },
 
   changes: {
@@ -1847,6 +1888,9 @@ export const id: Strings = {
     inspireAll: "Inspirasi semua",
     inspireAllTitle:
       "Atur moral setiap pemain di tim ini ke 20, yang tertinggi, dan hapus alasan mereka untuk tidak senang",
+    removeUnhappinessAll: "Hapus ketidakpuasan",
+    removeUnhappinessAllTitle:
+      "Hapus setiap alasan tidak senang dari setiap pemain di tim ini, tanpa mengubah moral mereka; bisa dibatalkan di Perubahan",
     refreshAll: "Segarkan semua",
     refreshPlayer: (name: string) => `Segarkan ${name}`,
     resizeLabel: "Ubah ukuran kontrol tim",

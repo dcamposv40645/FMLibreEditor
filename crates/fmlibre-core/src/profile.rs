@@ -50,6 +50,25 @@ pub struct Layout {
     /// The prize money a competition's stages pay (see `prize_money.rs`); only in the layouts it has been checked in.
     #[serde(default)]
     pub prize_money: Option<PrizeMoneyLayout>,
+    /// A competition's match rules (see `competition_rules.rs`); only in the layouts it has been checked in. It needs
+    /// `competition` and `prize_money` too, which find a league's settings.
+    #[serde(default)]
+    pub competition_rules: Option<CompetitionRulesLayout>,
+}
+
+/// Where a league and its fixtures name their rule set: how many substitutes are named and used.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CompetitionRulesLayout {
+    /// In a league's settings: `u8`, the rule set, which its Rules screen follows.
+    pub league_rule_set: u64,
+    /// The class of a fixture, as written in C++.
+    pub fixture: String,
+    /// In a fixture: `u8`, the rule set it was scheduled with, which the match follows.
+    pub fixture_rule_set: u64,
+    /// In a fixture: the pointer to its fixture name; in that, the pointer to the competition.
+    pub fixture_name: u64,
+    pub name_competition: u64,
 }
 
 /// A competition (`db::COMP`).
@@ -941,6 +960,7 @@ const BUILDS: &[&str] = &[
     include_str!("../../../profiles/fm27/steam-26385295.toml"),
     include_str!("../../../profiles/fm27/steam-26577676.toml"),
     include_str!("../../../profiles/fm27/steam-26620374.toml"),
+    include_str!("../../../profiles/fm27/steam-26797085.toml"),
     include_str!("../../../profiles/fm27/steam-26227640-macos-x86_64.toml"),
     include_str!("../../../profiles/fm27/steam-26227640-macos-arm64.toml"),
     include_str!("../../../profiles/fm27/steam-26340721-macos-x86_64.toml"),
@@ -961,6 +981,21 @@ pub fn layout_for(edition: u32) -> Option<Layout> {
 /// The built-in build profile matching `fingerprint`, if there is one.
 pub fn profile_for(fingerprint: PluginFingerprint) -> Option<BuildProfile> {
     built_in_profiles().find(|profile| profile.plugin == fingerprint)
+}
+
+/// For a build no profile knows, what the newest built-in build of the same kind of plugin lays out otherwise than the
+/// edition's layout: an update that has just come out most likely keeps what the one before it changed, and the checks
+/// still vouch for what is read with it (a club's finances that do not look real are not read).
+pub fn newest_layout_patch(fingerprint: PluginFingerprint) -> Option<LayoutPatch> {
+    let same_kind = |profile: &BuildProfile| {
+        matches!(
+            (profile.plugin, fingerprint),
+            (PluginFingerprint::Pe { .. }, PluginFingerprint::Pe { .. })
+                | (PluginFingerprint::MachO { .. }, PluginFingerprint::MachO { .. })
+        )
+    };
+    // BUILDS lists the builds of each kind oldest first.
+    built_in_profiles().filter(same_kind).last()?.layout
 }
 
 /// Every built-in build profile, those of macOS among them.
@@ -1053,6 +1088,11 @@ mod tests {
         let earlier = profile_for(PluginFingerprint::Pe { size_of_image: 0x185F_A000, link_timestamp: 0x6AF3_8E5C })
             .expect("Steam build 26577676");
         assert!(earlier.layout.is_none());
+        // A build no profile knows takes the newest known build's.
+        let unknown = PluginFingerprint::Pe { size_of_image: 0x1000, link_timestamp: 1 };
+        assert!(profile_for(unknown).is_none());
+        let patch = newest_layout_patch(unknown).expect("the newest build's patch");
+        assert_eq!(patch.club_finance.and_then(|finance| finance.corporate), Some(0x8AD));
     }
 
     #[test]

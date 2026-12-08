@@ -353,6 +353,12 @@ enum Command {
         #[arg(long, default_value_t = 0)]
         hold: u64,
     },
+    /// Show the rule set each competition plays by (how many substitutes are named and used), as its league settings
+    /// and its fixtures name it, optionally only for those matching TEXT. Only reads memory.
+    Rules {
+        /// Words to look for in the competitions' names (accents and case are ignored), or a competition's UID.
+        text: Option<String>,
+    },
     /// Work out a move as the app's transfer dialog does, on the player's contract, and say whether it can be made.
     /// Writes nothing.
     Plan {
@@ -1270,6 +1276,7 @@ fn run(cli: Cli) -> Result<()> {
             let session = connect(process, ArraySource::ProfileFirst)?;
             make_permanent(&session, uid, MoveTerms { wage, expires }, restore.then_some(hold))
         }
+        Command::Rules { text } => competition_rules(&connect(process, ArraySource::ProfileFirst)?, text.as_deref()),
         Command::StadiumName { club, name, restore, hold } => {
             stadium_name(&connect(process, ArraySource::ProfileFirst)?, club, name.as_deref(), restore.then_some(hold))
         }
@@ -3760,6 +3767,8 @@ impl PlayerFilterArgs {
             max_age: self.max_age,
             min_current_ability: self.min_ca,
             min_potential_ability: self.min_pa,
+            max_current_ability: None,
+            max_potential_ability: None,
             nation: self.nation.clone(),
             club: self.club.clone(),
             club_uid: None,
@@ -4986,6 +4995,36 @@ fn stadium_name(session: &Session, club: Option<u32>, name: Option<&str>, restor
 
 /// Lists the prize money the competitions matching `text` (or the settings at `settings`) pay, and changes `amounts` in
 /// each settings of the one competition they name.
+/// The rule set of each competition whose name holds every word of `text` (or whose UID it is), as `rules` shows it.
+fn competition_rules(session: &Session, text: Option<&str>) -> Result<()> {
+    let started = Instant::now();
+    let all = session.competition_rules()?;
+    println!(
+        "{} competitions with league settings or fixtures (read in {:.1} s)",
+        all.len(),
+        started.elapsed().as_secs_f64()
+    );
+    let uid = text.and_then(|text| text.trim().parse::<u32>().ok());
+    let words: Vec<String> =
+        text.map(fmlibre_core::fold).unwrap_or_default().split_whitespace().map(str::to_owned).collect();
+    for rules in all.iter().filter(|rules| match uid {
+        Some(uid) => rules.competition.uid == uid,
+        None => words.iter().all(|word| fmlibre_core::fold(&rules.competition.name).contains(word.as_str())),
+    }) {
+        let settings = rules.rule_set.map_or_else(|| "-".to_owned(), |rule_set| format!("{rule_set:#04x}"));
+        let fixtures: Vec<String> =
+            rules.fixtures.iter().map(|count| format!("{:#04x} x{}", count.rule_set, count.count)).collect();
+        println!(
+            "{:<44} UID {:<10} settings {settings} ({}), fixtures {}",
+            rules.competition.name,
+            rules.competition.uid,
+            rules.settings,
+            if fixtures.is_empty() { "-".to_owned() } else { fixtures.join(", ") }
+        );
+    }
+    Ok(())
+}
+
 fn prizes(
     session: &Session,
     text: Option<&str>,

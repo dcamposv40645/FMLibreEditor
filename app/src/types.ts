@@ -334,6 +334,9 @@ export interface PlayerSummary {
   contractExpires: FmDate | null;
   currentAbility: number;
   potentialAbility: number;
+  /** Pounds: -1 where the game keeps none (this year's youth intake), NOT_FOR_SALE for "Not for Sale"; null where the
+   * layout does not place it. */
+  transferValue: number | null;
 }
 
 export interface PlayerPage {
@@ -365,6 +368,8 @@ export interface PersonFilter {
   maxAge?: number;
   minCurrentAbility?: number;
   minPotentialAbility?: number;
+  maxCurrentAbility?: number;
+  maxPotentialAbility?: number;
   /** Part of the nation's name; accents and case ignored. */
   nation?: string;
   /** Part of the club's name (the employer's, for staff); accents and case ignored. */
@@ -395,7 +400,8 @@ export type PlayerSort =
   | "name"
   | "nation"
   | "club"
-  | "contractExpires";
+  | "contractExpires"
+  | "transferValue";
 
 /** Sort order for `search_players`; without one, results are by current ability, highest first. */
 export interface PlayerOrder {
@@ -821,9 +827,10 @@ export type CaptainRole = "captain" | "viceCaptain";
 
 /**
  * What a team-wide action does to every player of the team, those out on loan too: "heal" heals every injury,
- * "liftBans" lifts every ban, "inspire" sets morale to 20, "refresh" sets energy and match sharpness to 100%.
+ * "liftBans" lifts every ban, "inspire" sets morale to 20, "removeUnhappiness" removes every reason to be unhappy,
+ * "refresh" sets energy and match sharpness to 100%.
  */
-export type TeamAction = "heal" | "liftBans" | "inspire" | "refresh" | "maxAttributes";
+export type TeamAction = "heal" | "liftBans" | "inspire" | "removeUnhappiness" | "refresh" | "maxAttributes";
 
 /** The columns that sort a squad table. */
 export type SquadSort =
@@ -1233,3 +1240,32 @@ export interface Scouted {
   candidates: number;
   eligible: number;
 }
+
+/** A competition, as its stages and fixtures point at it. */
+export interface CompetitionRef {
+  uid: number;
+  /** In the game's language. */
+  name: string;
+  shortName: string | null;
+}
+
+/** A competition's match rules, from `competition_rules`: the rule set its league settings and its fixtures name. */
+export interface CompetitionRules {
+  competition: CompetitionRef;
+  /** What its league settings name; null for a cup, or a competition with no league stage. */
+  ruleSet: number | null;
+  /** How many league settings name it. */
+  settings: number;
+  /** Its scheduled matches by the rule set each has, the commonest first. */
+  fixtures: { ruleSet: number; count: number }[];
+}
+
+/** What giving a competition another's rules changed, from `set_competition_rules` and `undo_competition_rules`. */
+export interface RulesReport {
+  competition: string;
+  settings: number;
+  fixtures: number;
+}
+
+/** The transfer value the game keeps for "Not for Sale", in pounds. */
+export const NOT_FOR_SALE = 300_000_000;

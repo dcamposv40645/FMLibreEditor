@@ -41,6 +41,10 @@ export interface EditSession {
   has: (key: string) => boolean;
   input: (key: string) => InputState | null;
   type: (key: string, text: string) => void;
+  /** The value of a field as stored, as the game had it when editing began; undefined for one it does not have. */
+  before: (key: string) => number | undefined;
+  /** The value of a field as stored, as Apply would leave it: what was typed where it can be written. */
+  after: (key: string) => number | undefined;
   /** True while the changes are written: the inputs wait. */
   busy: boolean;
 }
@@ -158,7 +162,10 @@ export function useProfileEditing(entity: Entity, uid: number): ProfileEditing {
     if (!editing) {
       return null;
     }
+    const written = new Map(changes.map((change) => [change.edit.field, change.edit.value] as const));
     return {
+      before: (key) => start[key],
+      after: (key) => written.get(key) ?? start[key],
       entity,
       busy: applying,
       has: (key) => byKey.has(key) && start[key] !== undefined,
@@ -169,7 +176,7 @@ export function useProfileEditing(entity: Entity, uid: number): ProfileEditing {
       },
       type,
     };
-  }, [editing, entity, applying, byKey, start, typed, refused, type]);
+  }, [editing, entity, applying, byKey, start, typed, refused, type, changes]);
 
   // While changes are pending, picking another row or view asks first (see `askToLeave`).
   const guarded = editing && (changes.length > 0 || applying);

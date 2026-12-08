@@ -551,6 +551,12 @@ export const en = {
     currentAbilityShort: "CA",
     potentialAbility: "Potential ability",
     potentialAbilityShort: "PA",
+    /** While a player is edited: the current ability his changed attributes call for, and the button that sets it. */
+    suggestedAbility: (ability: number) => `Suggested CA ${ability}`,
+    suggestedAbilityTitle:
+      "What the changed attributes, feet and positions are worth, added to his current ability. Worked out from the players of a save; the game itself does not say how it prices attributes, so it can be a few points off",
+    suggestedAbovePotential: "above his PA",
+    useSuggestedAbility: "Use",
     /** Hover text of a potential ability that is set as a range (the game stores it as a negative number). */
     potentialRange: "Potential set as a range",
 
@@ -607,6 +613,10 @@ export const en = {
     u21Caps: "U21 caps",
     u21Goals: "U21 goals",
     askingPrice: "Asking price",
+    transferValue: "Transfer value",
+    transferValueShort: "Value",
+    notForSale: "Not for sale",
+    noValueYet: "None yet",
     notSet: "Not set",
     reputation: "Reputation",
     reputationHome: "Home",
@@ -827,6 +837,7 @@ export const en = {
       nation: "Nation",
       club: "Club",
       contractExpires: "Contract",
+      transferValue: "Value",
       born: "Born",
       currentAbility: "CA",
       potentialAbility: "PA",
@@ -843,6 +854,7 @@ export const en = {
       nation: "nation",
       club: "club",
       contractExpires: "contract end",
+      transferValue: "transfer value",
     } satisfies Record<PlayerSort, string>,
     /** The filters; the staff list has those that are not about players too (see FilterBar.tsx). */
     filters: {
@@ -1364,6 +1376,37 @@ export const en = {
     refused: (label: string, reason: string) => `${label}: ${reason}`,
     rereadFailed: (reason: string) => `Could not read the values back: ${reason}`,
     dismiss: "Dismiss",
+  },
+
+  /** The Competitions view: a competition's match rules, as another competition plays by them. */
+  competitions: {
+    nav: "Competitions",
+    title: "Competition rules",
+    intro:
+      "Give a competition another's match rules: how many substitutes are named and used. The editor changes the competition's settings, which its Rules screen shows, and every match it has scheduled, which the squad selection follows.",
+    read: "Read competitions",
+    reading: "Reading the competitions… this takes a few seconds",
+    search: "Search competitions",
+    count: (shown: number, total: number) => `${shown} of ${total} competitions`,
+    name: "Competition",
+    rules: "Rules",
+    matches: "Matches scheduled",
+    ruleSet: (code: string) => `Rule set ${code}`,
+    named: (count: number) => `${count} named`,
+    sharedWith: (names: string) => `as ${names}`,
+    noRules: "None read",
+    useRulesOf: "Use the rules of",
+    pick: "Pick a competition",
+    apply: "Apply",
+    applying: "Applying…",
+    applied: (name: string, settings: number, fixtures: number) =>
+      `${name}: rules changed in ${settings} settings and ${fixtures} scheduled matches. Reopen a squad selection to see them.`,
+    undo: "Undo last change",
+    undone: (name: string) => `${name}: its rules are back as they were.`,
+    nothingToUndo: "No change to undo since the data was last read.",
+    cupNote:
+      "A cup schedules each round after its draw, and the new matches take the cup's own rules again: apply once more after each draw. A new season most likely brings every competition's own rules back.",
+    empty: "No competition matches",
   },
 
   /** The Changes view: what was written to the game this session. */
@@ -2181,6 +2224,9 @@ export const en = {
     liftNone: "Nobody in this team is banned",
     inspireAll: "Inspire all",
     inspireAllTitle: "Set the morale of every player in this team to 20, the highest, and remove their reasons to be unhappy",
+    removeUnhappinessAll: "Remove unhappiness",
+    removeUnhappinessAllTitle:
+      "Remove every reason to be unhappy of every player in this team, leaving their morale as it is; Changes can undo it",
     refreshAll: "Refresh all",
     refreshAllTitle: "Set the energy and match sharpness of every player in this team to 100%, and rest them fully (jadedness -500)",
     /** The button of one row that does to him what Refresh all does to the team: its name, and its hover text. */

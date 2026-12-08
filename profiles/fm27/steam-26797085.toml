@@ -1,0 +1,31 @@
+# FM27 on Steam, build 26797085, worked out by `fmlibre-probe profile` on a save of 25 July 2038, where every check
+# but the date passed. The entity arrays and the in-game date are where build 26620374 keeps them; the retirement
+# manager's static moved 0x20 on (0xC048 before the players pair). On the save the day after the date fit the evidence
+# as well and the field beside the arrays held neither, so the date is the place build 26620374 kept it, which held 25
+# July and then 26 July as the game moved on. The club finance record keeps corporate facilities at 0x8AD, as in build
+# 26620374: Barcelona's corporate facilities 12, and the balance, budgets and ticket price read as before.
+name = "FM27 Steam build 26797085"
+edition = 27
+storefront = "steam"
+
+# The in-game date: 3,673 of 3,673 contract dates before it, and 80 of 80 current injuries begun by then and not over.
+current_date = 0x58268E0
+
+# The static pointer to the retirement manager (RETIREMENT_MANAGER), found by searching: 1,535 planned retirements on
+# the save.
+retirement_manager = 0x586F870
+
+# game_plugin as mapped in memory; these values identify the build.
+[plugin]
+size_of_image = 0x1849A000
+link_timestamp = 0x6AFF57A2
+
+# RVAs in game_plugin of the (begin, end) pointer pairs of the entity arrays.
+[arrays]
+players = 0x587B8B8
+staff = 0x587B900
+clubs = 0x587BA70
+
+# What this build lays out otherwise than layout.toml, as build 26620374 does.
+[layout.club_finance]
+corporate = 0x8AD

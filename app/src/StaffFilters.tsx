@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { AttributeFilters, STAFF_ATTRIBUTES } from "./AttributeFilters";
 import {
-  AbilityInput,
+  AbilityRange,
   AgeInputs,
   CheckInput,
   ContractEndInput,
@@ -14,7 +14,7 @@ import {
   toPersonFilter,
   type PersonFilterFields,
 } from "./FilterBar";
-import { JOB_FILTER_OPTIONS, playerListText, staffListText } from "./labels";
+import { JOB_FILTER_OPTIONS, playerListText, staffListText, profileText } from "./labels";
 import { isRecord } from "./restore";
 import type { StaffFilter } from "./types";
 
@@ -99,15 +99,17 @@ export function StaffFilterBar({ fields, onChange, active, genderKnown, actions 
       </label>
       {genderKnown && <GenderInput {...input("gender")} />}
       <AgeInputs min={input("minAge")} max={input("maxAge")} />
-      <AbilityInput
-        label={text.minCurrentAbility}
-        title={text.minCurrentAbilityTitle}
-        {...input("minCurrentAbility")}
+      <AbilityRange
+        label={profileText.currentAbilityShort}
+        title={profileText.currentAbility}
+        min={input("minCurrentAbility")}
+        max={input("maxCurrentAbility")}
       />
-      <AbilityInput
-        label={text.minPotentialAbility}
-        title={text.minPotentialAbilityTitle}
-        {...input("minPotentialAbility")}
+      <AbilityRange
+        label={profileText.potentialAbilityShort}
+        title={profileText.potentialAbility}
+        min={input("minPotentialAbility")}
+        max={input("maxPotentialAbility")}
       />
       <TextInput label={text.nation} {...input("nation")} />
       <TextInput label={text.club} {...input("club")} />

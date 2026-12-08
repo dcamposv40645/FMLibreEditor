@@ -671,6 +671,11 @@ export const it: Strings = {
     currentAbilityShort: "AA",
     potentialAbility: "Abilità potenziale",
     potentialAbilityShort: "AP",
+    suggestedAbility: (ability: number) => `AA suggerita ${ability}`,
+    suggestedAbilityTitle:
+      "Quanto valgono gli attributi, i piedi e i ruoli cambiati, aggiunto alla sua abilità attuale. Ricavato dai giocatori di una partita; il gioco non dice come valuta gli attributi, quindi può sbagliare di qualche punto",
+    suggestedAbovePotential: "sopra la sua AP",
+    useSuggestedAbility: "Usa",
     potentialRange: "Potenziale impostato come intervallo",
 
     // Attributi
@@ -723,6 +728,10 @@ export const it: Strings = {
     u21Caps: "Presenze U21",
     u21Goals: "Gol U21",
     askingPrice: "Prezzo richiesto",
+    transferValue: "Valore di mercato",
+    transferValueShort: "Valore",
+    notForSale: "Incedibile",
+    noValueYet: "Ancora nessuno",
     notSet: "Non impostato",
     reputation: "Reputazione",
     reputationHome: "Casalinga",
@@ -924,6 +933,7 @@ export const it: Strings = {
       nation: "Nazione",
       club: "Società",
       contractExpires: "Contratto",
+      transferValue: "Valore",
       born: "Nato il",
       currentAbility: "AA",
       potentialAbility: "AP",
@@ -938,6 +948,7 @@ export const it: Strings = {
       nation: "nazione",
       club: "società",
       contractExpires: "scadenza del contratto",
+      transferValue: "valore di mercato",
     },
     filters: {
       toggle: "Filtri",
@@ -1345,6 +1356,36 @@ export const it: Strings = {
     refused: (label, reason) => `${label}: ${reason}`,
     rereadFailed: (reason) => `Non è stato possibile rileggere i valori: ${reason}`,
     dismiss: "Chiudi",
+  },
+
+  competitions: {
+    nav: "Competizioni",
+    title: "Regole delle competizioni",
+    intro:
+      "Dai a una competizione le regole di gara di un'altra: quanti sostituti si convocano e si usano. L'editor cambia le impostazioni della competizione, che mostra la sua schermata Regole, e ogni partita in programma, che segue la scelta della formazione.",
+    read: "Leggi le competizioni",
+    reading: "Lettura delle competizioni… richiede qualche secondo",
+    search: "Cerca competizioni",
+    count: (shown, total) => `${shown} di ${total} competizioni`,
+    name: "Competizione",
+    rules: "Regole",
+    matches: "Partite in programma",
+    ruleSet: (code) => `Regole ${code}`,
+    named: (count) => `${count} convocati`,
+    sharedWith: (names) => `come ${names}`,
+    noRules: "Non lette",
+    useRulesOf: "Usa le regole di",
+    pick: "Scegli una competizione",
+    apply: "Applica",
+    applying: "Applicazione…",
+    applied: (name, settings, fixtures) =>
+      `${name}: regole cambiate in ${settings} impostazioni e ${fixtures} partite in programma. Riapri una scelta della formazione per vederle.`,
+    undo: "Annulla l'ultima modifica",
+    undone: (name) => `${name}: le sue regole sono tornate com'erano.`,
+    nothingToUndo: "Nessuna modifica da annullare dall'ultima lettura.",
+    cupNote:
+      "Una coppa programma ogni turno dopo il sorteggio, e le nuove partite riprendono le regole della coppa: applica di nuovo dopo ogni sorteggio. Una nuova stagione molto probabilmente riporta le regole di ogni competizione.",
+    empty: "Nessuna competizione corrisponde",
   },
 
   changes: {
@@ -1990,6 +2031,9 @@ export const it: Strings = {
     inspireAll: "Motiva tutti",
     inspireAllTitle:
       "Porta a 20, il massimo, il morale di ogni giocatore di questa squadra e toglie i suoi motivi di scontento",
+    removeUnhappinessAll: "Togli scontento",
+    removeUnhappinessAllTitle:
+      "Toglie ogni motivo di scontento a ogni giocatore di questa squadra, senza toccarne il morale; si annulla da Modifiche",
     refreshAll: "Rigenera tutti",
     refreshPlayer: (name) => `Rigenera ${name}`,
     resizeLabel: "Ridimensiona i controlli della squadra",

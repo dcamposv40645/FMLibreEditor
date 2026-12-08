@@ -491,7 +491,7 @@ pub(crate) fn check(session: &Session) -> Health {
     let p = &layout.player;
     let attribute = |player: &SampledPlayer, key: &str| p.attributes.get(key).map(|&at| player.u8(layout, at));
     for player in &players {
-        let born = player.date(layout, p.date_of_birth).is_some_and(|born| (1900..=2020).contains(&born.year));
+        let born = player.date(layout, p.date_of_birth).is_some_and(|born| (1900..=2100).contains(&born.year));
         let height = (140..=220).contains(&player.u16(layout, p.height));
         let ability = (1..=200).contains(&player.u16(layout, p.current_ability));
         let potential = player.u16(layout, p.potential_ability) as i16;
@@ -687,7 +687,8 @@ fn find_date(session: &Session, evidence: &DateEvidence) -> (Option<DatePlace>, 
 /// injury began, a value the game keeps for the day before fits as well as the date (on the Game Pass save of 23
 /// September 2026, `game_plugin.dll+0x56546f8` held the 22nd). The field beside the arrays then tells, when it holds
 /// the latest of them: it is where the builds before November 2026 kept the date, and later builds keep the date
-/// there too once the game has moved on a day after a save is loaded. Otherwise no date is used. Along with the place,
+/// there too once the game has moved on a day after a save is loaded. Else the place where the builds the editor knows
+/// keep it tells, as far from the players' array, when what it holds fits. Otherwise no date is used. Along with the place,
 /// a note on how the date was chosen among several, if it was.
 fn pick_date(candidates: &[DatePlace], evidence: &DateEvidence) -> Result<(DatePlace, Option<String>), String> {
     let fitting: Vec<DatePlace> =
@@ -717,6 +718,26 @@ fn pick_date(candidates: &[DatePlace], evidence: &DateEvidence) -> Result<(DateP
                     listed(several)
                 );
                 return Ok((read_at(latest).expect("the date fits"), Some(chosen)));
+            }
+            // Where the builds the editor knows keep the date, as far from the players' array, when every such place
+            // that fits holds the same one: a build that has just come out moves the date with the arrays.
+            let mut guessed: Vec<FmDate> =
+                fitting.iter().filter(|place| place.found == Found::Guessed).map(|place| place.date).collect();
+            guessed.sort_unstable();
+            guessed.dedup();
+            if let [date] = guessed.as_slice() {
+                let chosen = format!(
+                    "of the {} dates that fit ({}), the one kept where other builds keep the date",
+                    several.len(),
+                    listed(several)
+                );
+                let place = fitting
+                    .iter()
+                    .copied()
+                    .filter(|place| place.found == Found::Guessed && place.date == *date)
+                    .min_by_key(|place| place.rva)
+                    .expect("the date fits");
+                return Ok((place, Some(chosen)));
             }
             let beside = match beside {
                 Some(date) => format!("; the field beside the arrays holds {}, not the latest", iso(date)),
@@ -814,7 +835,7 @@ fn check_staff(session: &Session) -> CheckResult {
         let at = |offset: u64| s.at(offset, shift) as usize;
         let u16_at = |offset: u64| u16::from_le_bytes([bytes[at(offset)], bytes[at(offset) + 1]]);
         let born = FmDate::from_raw(u16_at(s.date_of_birth), u16_at(s.date_of_birth + 2));
-        let born = born.is_none_or(|born| (1900..=2020).contains(&born.year));
+        let born = born.is_none_or(|born| (1900..=2100).contains(&born.year));
         let ability = u16_at(s.current_ability) <= 200 && (-200..=200).contains(&(u16_at(s.potential_ability) as i16));
         let reputation = [s.home_reputation, s.current_reputation, s.world_reputation]
             .iter()
@@ -1049,6 +1070,31 @@ mod tests {
         // A field that held the day before would not be followed either.
         let behind = [candidates[0], place(0x568_4608, today.plus_days(-1), Found::BesideArrays)];
         assert!(pick_date(&behind, &evidence).is_err());
+    }
+
+    #[test]
+    fn a_new_build_keeps_the_date_where_the_builds_before_it_did() {
+        // As on Steam build 26797085, which no profile knew, on 25 July 2038: the day after fit as well, and the field
+        // beside the arrays held neither; build 26620374 kept the date as far from the players' array.
+        let today = date(2038, 7, 25);
+        let mut evidence = evidence_on(today);
+        evidence.injuries.iter_mut().for_each(|(_, back)| *back = back.plus_days(1));
+        assert!(evidence.fit(today).holds_strictly() && evidence.fit(today.plus_days(1)).holds_strictly());
+        let place = |rva, date, found| DatePlace { rva, date, found };
+        let searched = [
+            place(0x585_73C8, today, Found::Searched),
+            place(0x588_1BC0, today.plus_days(1), Found::Searched),
+            place(0x587_C118, today, Found::Searched),
+        ];
+        assert!(pick_date(&searched, &evidence).is_err());
+        let mut candidates = searched.to_vec();
+        candidates.push(place(0x582_68E0, today, Found::Guessed));
+        let (picked, note) = pick_date(&candidates, &evidence).expect("a date");
+        assert_eq!(picked, candidates[3]);
+        assert!(note.is_some_and(|note| note.contains("where other builds keep the date")));
+        // Places of other builds that disagree tell nothing.
+        candidates.push(place(0x581_D2A0, today.plus_days(1), Found::Guessed));
+        assert!(pick_date(&candidates, &evidence).is_err());
     }
 
     #[test]

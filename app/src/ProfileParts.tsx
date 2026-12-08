@@ -1,5 +1,6 @@
 import { Fragment, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Ability } from "./Ability";
+import { suggestedAbility } from "./abilityEstimate";
 import { call } from "./api";
 import { EditableValue, EditBar, EditButton, EditInput } from "./EditControls";
 import { converts } from "./currency";
@@ -8,7 +9,7 @@ import { PERSONALITY_LABELS, profileText, type PersonalityKey } from "./labels";
 import { PanelResizer, usePanelWidth } from "./PanelResizer";
 import type { Attribute, FmDate, Reputation } from "./types";
 import { useModal } from "./useModal";
-import { SessionContext, useEditableField, type ProfileEditing } from "./useProfileEditing";
+import { SessionContext, useEditableField, useEditSession, type ProfileEditing } from "./useProfileEditing";
 
 // What the player, staff and club profiles have in common: the panel frame, loading, rating rows and
 // the label/value blocks. The frame also holds what editing adds to a profile (see EditControls).
@@ -190,6 +191,7 @@ export function ProfileFrame(props: ProfileFrameProps) {
                   </EditableValue>
                 </div>
               ))}
+            <AbilitySuggestion />
           </div>
         </header>
 
@@ -212,6 +214,38 @@ export function ProfileFrame(props: ProfileFrameProps) {
         {editing && <EditBar editing={editing} />}
       </section>
     </SessionContext.Provider>
+  );
+}
+
+/**
+ * While a player is edited and his attributes, feet or positions are changed: the current ability they call for (see
+ * `abilityEstimate.ts`), and a button that puts it in the current ability's input.
+ */
+function AbilitySuggestion() {
+  const session = useEditSession();
+  if (session === null || session.entity !== "player" || !session.has("current_ability")) {
+    return null;
+  }
+  const current = session.before("current_ability");
+  const suggested = current === undefined ? null : suggestedAbility(current, session.before, session.after);
+  if (suggested === null || suggested === current) {
+    return null;
+  }
+  const typed = session.after("current_ability");
+  const potential = session.after("potential_ability");
+  const abovePotential = potential !== undefined && potential > 0 && suggested > potential;
+  return (
+    <p className="ability-suggestion" role="status">
+      <span title={profileText.suggestedAbilityTitle}>{profileText.suggestedAbility(suggested)}</span>
+      {abovePotential && <span className="note">{profileText.suggestedAbovePotential}</span>}
+      <button
+        type="button"
+        disabled={session.busy || typed === suggested}
+        onClick={() => session.type("current_ability", String(suggested))}
+      >
+        {profileText.useSuggestedAbility}
+      </button>
+    </p>
   );
 }
 

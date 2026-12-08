@@ -23,6 +23,8 @@ export interface PersonFilterFields {
   maxAge: string;
   minCurrentAbility: string;
   minPotentialAbility: string;
+  maxCurrentAbility: string;
+  maxPotentialAbility: string;
   nation: string;
   club: string;
   /** `YYYY-MM-DD`, as a date input holds it. */
@@ -36,6 +38,8 @@ export const NO_PERSON_FILTERS: PersonFilterFields = {
   maxAge: "",
   minCurrentAbility: "",
   minPotentialAbility: "",
+  maxCurrentAbility: "",
+  maxPotentialAbility: "",
   nation: "",
   club: "",
   contractExpiresBy: "",
@@ -65,6 +69,8 @@ export function toPersonFilter(fields: PersonFilterFields): PersonFilter {
     maxAge: whole(fields.maxAge, AGE_RANGE),
     minCurrentAbility: whole(fields.minCurrentAbility, ABILITY_RANGE),
     minPotentialAbility: whole(fields.minPotentialAbility, ABILITY_RANGE),
+    maxCurrentAbility: whole(fields.maxCurrentAbility, ABILITY_RANGE),
+    maxPotentialAbility: whole(fields.maxPotentialAbility, ABILITY_RANGE),
     nation: fields.nation.trim() || undefined,
     club: fields.club.trim() || undefined,
     contractExpiresBy: toFmDate(fields.contractExpiresBy),
@@ -80,8 +86,8 @@ export function countPersonFilters(filter: PersonFilter): number {
   const single = [
     filter.women,
     filter.minAge ?? filter.maxAge,
-    filter.minCurrentAbility,
-    filter.minPotentialAbility,
+    filter.minCurrentAbility ?? filter.maxCurrentAbility,
+    filter.minPotentialAbility ?? filter.maxPotentialAbility,
     filter.nation,
     filter.club,
     filter.contractExpiresBy,
@@ -115,6 +121,8 @@ export function readPersonFields(given: Record<string, unknown>, choices: Attrib
     maxAge: textOr(given.maxAge, none.maxAge, isNumberText),
     minCurrentAbility: textOr(given.minCurrentAbility, none.minCurrentAbility, isNumberText),
     minPotentialAbility: textOr(given.minPotentialAbility, none.minPotentialAbility, isNumberText),
+    maxCurrentAbility: textOr(given.maxCurrentAbility, none.maxCurrentAbility, isNumberText),
+    maxPotentialAbility: textOr(given.maxPotentialAbility, none.maxPotentialAbility, isNumberText),
     nation: textOr(given.nation, none.nation),
     club: textOr(given.club, none.club),
     contractExpiresBy: textOr(
@@ -231,21 +239,41 @@ export function AgeInputs({ min, max }: { min: InputProps<string>; max: InputPro
   );
 }
 
-/** The least current or potential ability: its short name, the long one as hover text. */
-export function AbilityInput({ label, title, value, onChange }: InputProps<string> & { label: string; title: string }) {
+/**
+ * The least and the most current or potential ability, side by side under its short name ("CA 120 – 160"), as the
+ * ages are; the long name is the hover text. Either end may be left empty.
+ */
+export function AbilityRange({
+  label,
+  title,
+  min,
+  max,
+}: {
+  label: string;
+  title: string;
+  min: InputProps<string>;
+  max: InputProps<string>;
+}) {
+  const id = useId();
+  const box = (end: InputProps<string>, placeholder: string) => (
+    <input
+      type="number"
+      min={ABILITY_RANGE.min}
+      max={ABILITY_RANGE.max}
+      step={1}
+      placeholder={placeholder}
+      aria-label={`${title}: ${placeholder}`}
+      value={end.value}
+      onChange={(e) => end.onChange(e.currentTarget.value)}
+    />
+  );
   return (
-    <label className="filter-field" title={title}>
-      <span>{label}</span>
-      <input
-        type="number"
-        min={ABILITY_RANGE.min}
-        max={ABILITY_RANGE.max}
-        step={1}
-        placeholder={text.abilityPlaceholder}
-        value={value}
-        onChange={(e) => onChange(e.currentTarget.value)}
-      />
-    </label>
+    <div className="filter-field" role="group" aria-labelledby={id} title={title}>
+      <span id={id}>{label}</span>
+      {box(min, text.minPlaceholder)}
+      <span aria-hidden="true">–</span>
+      {box(max, text.maxPlaceholder)}
+    </div>
   );
 }
 

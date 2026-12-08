@@ -194,6 +194,8 @@ const { players, ratings, women } = (() => {
       contractExpires: club === null ? null : contractEnd(own),
       currentAbility: ca,
       potentialAbility,
+      // A value that grows with ability; a few not for sale, and the youngest not valued yet.
+      transferValue: ca > 175 && uid % 3 === 0 ? 300_000_000 : born.year > 2006 ? -1 : Math.round(ca * ca * 400),
     };
   });
   // The women are drawn from a generator of their own, so the men come out as before.
@@ -221,6 +223,7 @@ const { players, ratings, women } = (() => {
       contractExpires: club === null ? null : contractEnd(own),
       currentAbility: ca,
       potentialAbility: Math.min(200, ca + Math.round(nextWoman() * 40)),
+      transferValue: Math.round(ca * ca * 120),
     };
   });
   const women = new Set(womenPlayers.map((p) => p.uid));
@@ -907,7 +910,7 @@ function fieldTable(entity: Entity): EditField[] {
       ...common,
       field("height", "u16", 140, 220),
       { ...field("nation", "pointer", 0x1_0000, 0x7fff_ffff_ffff), mass: false },
-      field("date_of_birth", "date", 19400101, 20201231),
+      field("date_of_birth", "date", 19400101, 21001231),
       { ...field("asking_price", "i32", 0, 2_000_000_000), blank: -1 },
       ...reputation,
       field("international.caps", "u16", 0, 1000),
@@ -2259,7 +2262,9 @@ function teamAction(clubUid: number, index: number, action: TeamAction): MassRep
   const values: [string, number][] =
     action === "inspire"
       ? [["morale", 20]]
-      : action === "refresh"
+      : action === "removeUnhappiness"
+        ? [["contract.unhappiness", 0]]
+        : action === "refresh"
         ? REFRESHED
         : ATTRIBUTES.map(bestAttribute);
   for (const player of team.players) {
@@ -2535,6 +2540,8 @@ function matchesPlayerFilter(p: PlayerSummary, f: PlayerFilter): boolean {
     (f.maxAge === undefined || (p.age !== null && p.age <= f.maxAge)) &&
     (f.minCurrentAbility === undefined || p.currentAbility >= f.minCurrentAbility) &&
     (f.minPotentialAbility === undefined || p.potentialAbility >= f.minPotentialAbility) &&
+    (f.maxCurrentAbility === undefined || p.currentAbility <= f.maxCurrentAbility) &&
+    (f.maxPotentialAbility === undefined || p.potentialAbility <= f.maxPotentialAbility) &&
     contains(p.nation, f.nation) &&
     contains(p.club, f.club) &&
     (f.clubUid === undefined || p.clubUid === f.clubUid) &&
@@ -2576,6 +2583,8 @@ function playerComparator({ by, ascending }: PlayerOrder): (a: PlayerSummary, b:
         return p.club && fold(p.club);
       case "contractExpires":
         return p.contractExpires && dayNumber(p.contractExpires);
+      case "transferValue":
+        return p.transferValue === null || p.transferValue < 0 ? null : p.transferValue;
     }
   };
   return (a, b) => {
@@ -2627,6 +2636,8 @@ function matchesStaffFilter(s: StaffSummary, f: StaffFilter): boolean {
     (f.maxAge === undefined || (s.age !== null && s.age <= f.maxAge)) &&
     (f.minCurrentAbility === undefined || s.currentAbility >= f.minCurrentAbility) &&
     (f.minPotentialAbility === undefined || s.potentialAbility >= f.minPotentialAbility) &&
+    (f.maxCurrentAbility === undefined || s.currentAbility <= f.maxCurrentAbility) &&
+    (f.maxPotentialAbility === undefined || s.potentialAbility <= f.maxPotentialAbility) &&
     contains(s.nation, f.nation) &&
     contains(s.club, f.club) &&
     (!f.unemployed || s.job === null) &&

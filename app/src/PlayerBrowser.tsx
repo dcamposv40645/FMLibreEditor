@@ -13,6 +13,7 @@ import { restored, useSnapshot } from "./restore";
 import { SavedFilterControls } from "./SavedFilterControls";
 import { PLAYER_FILTERS, readFields, readOrder } from "./savedFilters";
 import { SortHeader } from "./SortHeader";
+import { transferValueText } from "./transferValue";
 import type { PlayerOrder, PlayerSort, PlayerSummary } from "./types";
 import type { Comparison } from "./useComparison";
 
@@ -116,6 +117,7 @@ export function PlayerBrowser({ version, active, genderKnown, comparison, follow
           <th className="col-born">{text.columns.born}</th>
           {sortHeader("currentAbility", "num col-ca")}
           {sortHeader("potentialAbility", "num col-pa")}
+          {sortHeader("transferValue", "num col-value")}
           <th className="num col-uid">{text.columns.uid}</th>
         </>
       }
@@ -144,6 +146,7 @@ export function PlayerBrowser({ version, active, genderKnown, comparison, follow
           <td className="num col-pa">
             <Ability value={p.potentialAbility} />
           </td>
+          <td className="num col-value">{transferValueText(p.transferValue) ?? profileText.none}</td>
           <td className="num uid col-uid">{p.uid}</td>
         </>
       )}

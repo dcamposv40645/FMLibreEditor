@@ -18,6 +18,7 @@ import { PermanentDialog } from "./PermanentDialog";
 import { RecallDialog } from "./RecallDialog";
 import { ReleaseButton } from "./ReleaseDialog";
 import { TiesGroup } from "./TiesGroup";
+import { transferValueText } from "./transferValue";
 import {
   attributeRow,
   Born,
@@ -92,6 +93,7 @@ export function PlayerProfile({ player, version, onClose, comparison, modal }: P
   const vitals = [
     info.dateOfBirth && <Born dateOfBirth={info.dateOfBirth} age={info.age} />,
     details && details.heightCm > 0 && <Height cm={details.heightCm} />,
+    transferValueText(info.transferValue) !== null && `${profileText.transferValueShort} ${transferValueText(info.transferValue)}`,
     `${profileText.uid} ${info.uid}`,
   ];
 
@@ -540,6 +542,9 @@ function CareerGroup({ details }: { details: PlayerDetails }) {
           <Fact label={profileText.u21Goals}>
             <EditableValue field="international.u21_goals">{international.u21Goals}</EditableValue>
           </Fact>
+          {details.transferValue !== null && (
+            <Fact label={profileText.transferValue}>{transferValueText(details.transferValue)}</Fact>
+          )}
           <Fact label={profileText.askingPrice}>
             <EditableValue field="asking_price">
               {askingPrice === null ? profileText.notSet : formatMoney(askingPrice)}

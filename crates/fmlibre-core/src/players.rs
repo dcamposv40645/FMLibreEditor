@@ -49,8 +49,8 @@ pub struct PlayerSummary {
     pub transfer_listed: bool,
     #[serde(skip)]
     pub loan_listed: bool,
-    /// His transfer value in pounds, where the layout places it (see [`PlayerLayout::transfer_value`]).
-    #[serde(skip)]
+    /// His transfer value in pounds, where the layout places it (see [`PlayerLayout::transfer_value`]): -1 where the
+    /// game keeps none (this year's youth intake), [`crate::NOT_FOR_SALE`] for "Not for Sale".
     pub transfer_value: Option<i32>,
     /// Whether this is a woman, for the list's filter; unknown where the layout does not place the gender flags.
     #[serde(skip)]

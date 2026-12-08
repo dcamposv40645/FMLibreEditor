@@ -66,6 +66,8 @@ pub struct PlayerFilter {
     pub max_age: Option<u16>,
     pub min_current_ability: Option<u16>,
     pub min_potential_ability: Option<i16>,
+    pub max_current_ability: Option<u16>,
+    pub max_potential_ability: Option<i16>,
     /// Part of the nation's name, accents and case ignored.
     pub nation: Option<String>,
     /// Part of the club's name, accents and case ignored.
@@ -98,6 +100,8 @@ impl PlayerFilter {
             && self.max_age.is_none_or(|max| p.age.is_some_and(|age| age <= max))
             && self.min_current_ability.is_none_or(|min| p.current_ability >= min)
             && self.min_potential_ability.is_none_or(|min| p.potential_ability >= min)
+            && self.max_current_ability.is_none_or(|max| p.current_ability <= max)
+            && self.max_potential_ability.is_none_or(|max| p.potential_ability <= max)
             && contains(p.nation.as_deref(), self.nation.as_deref())
             && contains(p.club.as_deref(), self.club.as_deref())
             && self.club_uid.is_none_or(|uid| p.club_uid == Some(uid))
@@ -130,6 +134,8 @@ pub enum PlayerSort {
     Nation,
     Club,
     ContractExpires,
+    /// The transfer value: "Not for Sale" as the most, none (as for this year's youth intake) last.
+    TransferValue,
 }
 
 #[derive(Debug, Clone, Copy, Default, Deserialize)]
@@ -151,6 +157,9 @@ pub fn sort_players(players: &mut [&PlayerSummary], order: PlayerOrder) {
         PlayerSort::Nation => p.nation.as_deref().map(SortKey::Text),
         PlayerSort::Club => p.club.as_deref().map(SortKey::Text),
         PlayerSort::ContractExpires => p.contract_expires.map(|end| SortKey::Number(end.to_number())),
+        PlayerSort::TransferValue => {
+            p.transfer_value.filter(|&value| value >= 0).map(|value| SortKey::Number(value.into()))
+        }
     });
 }
 
@@ -201,6 +210,8 @@ pub struct StaffFilter {
     pub max_age: Option<u16>,
     pub min_current_ability: Option<u16>,
     pub min_potential_ability: Option<i16>,
+    pub max_current_ability: Option<u16>,
+    pub max_potential_ability: Option<i16>,
     /// Part of the nation's name, accents and case ignored.
     pub nation: Option<String>,
     /// Part of the employer's name, accents and case ignored.
@@ -222,6 +233,8 @@ impl StaffFilter {
             && self.max_age.is_none_or(|max| s.age.is_some_and(|age| age <= max))
             && self.min_current_ability.is_none_or(|min| s.current_ability >= min)
             && self.min_potential_ability.is_none_or(|min| s.potential_ability >= min)
+            && self.max_current_ability.is_none_or(|max| s.current_ability <= max)
+            && self.max_potential_ability.is_none_or(|max| s.potential_ability <= max)
             && contains(s.nation.as_deref(), self.nation.as_deref())
             && contains(s.club.as_deref(), self.club.as_deref())
             && (!self.unemployed || s.job.is_none())
@@ -428,6 +441,18 @@ mod tests {
         assert!(!PlayerFilter { position: Some("gk".to_owned()), ..PlayerFilter::default() }.matches(&striker));
         assert!(!PlayerFilter { free_agents: true, ..PlayerFilter::default() }.matches(&striker));
         assert!(!PlayerFilter { min_age: Some(20), ..PlayerFilter::default() }.matches(&striker));
+        // A range of abilities: both ends count, each on its own.
+        let range = |min: Option<u16>, max: Option<u16>| PlayerFilter {
+            min_current_ability: min,
+            max_current_ability: max,
+            ..PlayerFilter::default()
+        };
+        assert!(range(Some(120), Some(140)).matches(&striker));
+        assert!(!range(None, Some(139)).matches(&striker));
+        assert!(range(None, Some(140)).matches(&striker));
+        assert!(!range(Some(141), Some(160)).matches(&striker));
+        let below = Some(striker.potential_ability - 1);
+        assert!(!PlayerFilter { max_potential_ability: below, ..PlayerFilter::default() }.matches(&striker));
         let no_age = player("Unknown", None, 100, None, 1);
         assert!(!PlayerFilter { max_age: Some(30), ..PlayerFilter::default() }.matches(&no_age));
         assert!(PlayerFilter { free_agents: true, ..PlayerFilter::default() }.matches(&no_age));

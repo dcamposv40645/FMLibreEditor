@@ -528,7 +528,7 @@ interface TeamActionsProps {
 }
 
 /**
- * Heal all, Lift bans, Inspire all, Refresh all and Max attributes for the shown team. Heal all and Lift bans say how
+ * Heal all, Lift bans, Inspire all, Remove unhappiness, Refresh all and Max attributes for the shown team. Heal all and Lift bans say how
  * many players are injured or banned and wait until somebody is; every one waits while the game cannot be written to,
  * and says why.
  */
@@ -562,6 +562,13 @@ function TeamActions({ team, editable, busy, onAction }: TeamActionsProps) {
         waiting={!editable || empty}
         busy={busy}
         onPress={() => onAction("inspire")}
+      />
+      <ActionButton
+        label={text.removeUnhappinessAll}
+        title={hover(text.removeUnhappinessAllTitle, empty ? text.empty : null)}
+        waiting={!editable || empty}
+        busy={busy}
+        onPress={() => onAction("removeUnhappiness")}
       />
       <ActionButton
         label={text.refreshAll}

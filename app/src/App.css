@@ -1388,7 +1388,7 @@ input::placeholder {
   }
 
   /* Beside an open profile the list is for picking the next player: name, positions and CA, the name with the room. */
-  .with-profile .player-grid :is(.col-age, .col-club, .col-pa) {
+  .with-profile .player-grid :is(.col-age, .col-club, .col-pa, .col-value) {
     display: none;
   }
 
@@ -1902,6 +1902,27 @@ input::placeholder {
 
 .profile-abilities .ability.range {
   font-size: 24px;
+}
+
+/* Under the abilities while a player is edited: the current ability his changed attributes call for. */
+.ability-suggestion {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px 8px;
+  margin: 6px 0 0;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.ability-suggestion .note {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.ability-suggestion button {
+  padding: 2px 10px;
 }
 
 /* The body is the container the layout of a profile follows as the panel is made wider (see `.profile-pair`). */
@@ -3323,6 +3344,14 @@ button.danger:hover:not(:disabled) {
   align-items: center;
   gap: 4px;
   margin-left: auto;
+}
+
+/* Beside a profile the list is narrow and its toolbar and filter head wrap: the buttons pushed to the far end then
+   leave gaps between them, so they line up from the left instead. */
+.with-profile .toolbar .export-toggle,
+.with-profile .toolbar .mass-edit-toggle,
+.with-profile .saved-pick {
+  margin-left: 0;
 }
 
 .saved-select {
@@ -5954,4 +5983,54 @@ button.danger:hover:not(:disabled) {
   font-size: 26px;
   font-weight: 750;
   letter-spacing: 0.08em;
+}
+
+/* Competitions: a competition's match rules, and the form that gives it another's. */
+.competitions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  height: 100%;
+}
+
+.competitions-head h2 {
+  margin: 0 0 4px;
+}
+
+.competitions-head p {
+  margin: 0 0 4px;
+  max-width: 80ch;
+}
+
+.competitions-message {
+  margin: 0;
+  font-weight: 700;
+}
+
+.competitions-change {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  padding: 10px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+}
+
+.competitions-change select {
+  max-width: min(420px, 100%);
+}
+
+.competitions-grid tbody tr {
+  cursor: pointer;
+}
+
+.competitions-grid tbody tr.selected {
+  background: var(--field);
+  font-weight: 700;
+}
+
+.competitions-grid .sub {
+  font-size: 12px;
 }

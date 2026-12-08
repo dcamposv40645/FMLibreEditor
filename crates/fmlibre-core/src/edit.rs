@@ -403,8 +403,9 @@ fn player_fields(layout: &Layout) -> Vec<Field> {
         field("potential_ability", p.potential_ability, Kind::I16, 1..=200).plausible(-200..=200),
         field("height", p.height, Kind::U16, 140..=220).plausible(100..=250),
         field("nation", p.nation, Kind::Pointer, POINTERS).single(),
-        // Any birth date from 1940 to 2020; the game works out the age from it.
-        field("date_of_birth", p.date_of_birth, Kind::Date, 19400101..=20201231).plausible(19000101..=21001231),
+        // Any birth date from 1940 to 2100: saves run decades on, and the game keeps making young players. The game works
+        // out the age from it.
+        field("date_of_birth", p.date_of_birth, Kind::Date, 19400101..=21001231).plausible(19000101..=21001231),
         // Pounds; -1 is none set.
         field("asking_price", p.asking_price, Kind::I32, 0..=2_000_000_000)
             .plausible(-1..=i64::from(i32::MAX))
@@ -1227,7 +1228,7 @@ mod tests {
         let price = field("asking_price");
         assert!(price.takes(-1) && price.takes(0) && price.takes(25_000_000) && !price.takes(-2));
         let born = field("date_of_birth");
-        assert!(born.takes(19960912) && !born.takes(18991231) && !born.takes(20300101));
+        assert!(born.takes(19960912) && born.takes(20300101) && !born.takes(18991231) && !born.takes(21010101));
         // Reasons to be unhappy are only ever removed, all at once.
         let unhappiness = field("contract.unhappiness");
         assert!(unhappiness.takes(0) && !unhappiness.takes(1));

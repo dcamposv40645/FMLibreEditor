@@ -101,11 +101,12 @@ pub(crate) fn each_stretch(session: &Session, mut visit: impl FnMut(u64, &[u8]))
 
 /// Every value in the plugin's writable data, at a multiple of 4 bytes, that reads as a date the game could be on: the
 /// in-game date among them, if the game keeps it there. The places the build profile (unless every place is searched
-/// for) and the layout name for it are marked as such.
+/// for) and the layout name for it are marked as such, and so are those where other builds keep it.
 pub fn date_candidates(session: &Session) -> Vec<DatePlace> {
     let base = session.plugin.base;
     let beside = session.arrays.players.as_ref().map(|players| players.pair_rva + session.layout.cluster.current_date);
     let profiled = session.placed_date().filter(|&(_, found)| found == Found::Profile).map(|(rva, _)| rva);
+    let guessed = date_guesses(session);
     let mut found = Vec::new();
     each_stretch(session, |start, bytes| {
         for (i, word) in bytes.as_chunks::<4>().0.iter().enumerate() {
@@ -116,6 +117,7 @@ pub fn date_candidates(session: &Session) -> Vec<DatePlace> {
             let how = match Some(rva) {
                 at if at == profiled => Found::Profile,
                 at if at == beside => Found::BesideArrays,
+                _ if guessed.contains(&rva) => Found::Guessed,
                 _ => Found::Searched,
             };
             found.push(DatePlace { rva, date, found: how });
@@ -146,6 +148,19 @@ pub(crate) fn find_retirement_manager(session: &Session) -> Option<Place> {
 /// built-in profile of the same kind of plugin keeps it, those of the same storefront first. This build's own profile
 /// is left out, so that a build the editor knows can stand in for a new one.
 pub fn retirement_guesses(session: &Session) -> Vec<u64> {
+    guesses(session, |profile| profile.retirement_manager)
+}
+
+/// Where other builds would have the in-game date: as far from the players' array as each built-in profile of the same
+/// kind of plugin keeps it, as for the retirement manager. The updates of November 2026 moved the date by a few dozen
+/// bytes each time, and the players' array with it.
+pub fn date_guesses(session: &Session) -> Vec<u64> {
+    guesses(session, |profile| profile.current_date)
+}
+
+/// The RVAs at which the place `of` gives in each other built-in profile would be in this build, kept as far from the
+/// players' array: those of the same storefront first, and of these the builds added last (the newest) first.
+fn guesses(session: &Session, of: impl Fn(&BuildProfile) -> Option<u64>) -> Vec<u64> {
     let Some(players) = session.arrays.players.as_ref() else {
         return Vec::new();
     };
@@ -158,13 +173,14 @@ pub fn retirement_guesses(session: &Session) -> Vec<u64> {
     };
     let mut others: Vec<BuildProfile> =
         built_in_profiles().filter(|profile| profile.plugin != session.fingerprint && same_kind(profile)).collect();
+    others.reverse();
     others.sort_by_key(|profile| profile.storefront != session.game.storefront);
     let mut guesses = Vec::new();
     for profile in others {
-        let Some(manager) = profile.retirement_manager else {
+        let Some(place) = of(&profile) else {
             continue;
         };
-        let distance = profile.arrays.players.wrapping_sub(manager);
+        let distance = profile.arrays.players.wrapping_sub(place);
         let guess = players.pair_rva.wrapping_sub(distance);
         if guess < session.plugin.size && !guesses.contains(&guess) {
             guesses.push(guess);

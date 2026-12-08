@@ -6,13 +6,22 @@ import { isOverlay, tellOtherWindow, toggleOverlay, useOtherWindow } from "./ove
 import { BridgeSetup } from "./BridgeSetup";
 import { ChangesView, useChangeLog } from "./ChangesView";
 import { ClubBrowser } from "./ClubBrowser";
+import { CompetitionsView } from "./CompetitionsView";
 import { CompatibilityNotice } from "./CompatibilityNotice";
 import { forgetFieldTables } from "./fieldTables";
 import { describeError, describeGame, formatDate } from "./format";
 import { FrozenNotice } from "./FrozenNotice";
 import { GraphicsStatus } from "./GraphicsStatus";
 import { SettingsMenu } from "./SettingsMenu";
-import { appText, changesText, clubListText, playerListText, scoutingText, staffListText } from "./labels";
+import {
+  appText,
+  changesText,
+  clubListText,
+  competitionsText,
+  playerListText,
+  scoutingText,
+  staffListText,
+} from "./labels";
 import { PlayerBrowser } from "./PlayerBrowser";
 import { restored, useSnapshot } from "./restore";
 import { ScoutingBrowser } from "./ScoutingBrowser";
@@ -24,13 +33,14 @@ import { ComparisonContext, useComparison } from "./useComparison";
 import { askToLeave, EditorContext } from "./useProfileEditing";
 import "./App.css";
 
-type View = "players" | "staff" | "clubs" | "scouting" | "changes";
+type View = "players" | "staff" | "clubs" | "scouting" | "competitions" | "changes";
 
 const VIEWS: { id: View; label: string }[] = [
   { id: "players", label: playerListText.nav },
   { id: "staff", label: staffListText.nav },
   { id: "clubs", label: clubListText.nav },
   { id: "scouting", label: scoutingText.nav },
+  { id: "competitions", label: competitionsText.nav },
   { id: "changes", label: changesText.nav },
 ];
 
@@ -316,6 +326,7 @@ function App() {
                 />
                 <ClubBrowser version={dataVersion} active={view === "clubs"} followed={followedClub} />
                 <ScoutingBrowser version={dataVersion} active={view === "scouting"} />
+                <CompetitionsView version={dataVersion} active={view === "competitions"} />
                 {view === "changes" && <ChangesView log={log} error={logError} reload={reloadLog} onUndone={edited} />}
               </div>
             </ComparisonContext.Provider>

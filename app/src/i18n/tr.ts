@@ -614,6 +614,11 @@ export const tr: Strings = {
     currentAbilityShort: "MY",
     potentialAbility: "Potansiyel yetenek",
     potentialAbilityShort: "PY",
+    suggestedAbility: (ability: number) => `Önerilen MY ${ability}`,
+    suggestedAbilityTitle:
+      "Değiştirilen nitelik, ayak ve mevkilerin değeri, mevcut yeteneğine eklenerek. Bir kayıttaki oyunculardan hesaplandı; oyun nitelikleri nasıl değerlendirdiğini söylemez, bu yüzden birkaç puan sapabilir",
+    suggestedAbovePotential: "PY'sinin üstünde",
+    useSuggestedAbility: "Kullan",
     potentialRange: "Potansiyel bir aralık olarak belirlenmiş",
 
     // Attributes
@@ -666,6 +671,10 @@ export const tr: Strings = {
     u21Caps: "U21 maç",
     u21Goals: "U21 gol",
     askingPrice: "İstenen bedel",
+    transferValue: "Bonservis değeri",
+    transferValueShort: "Değer",
+    notForSale: "Satılık değil",
+    noValueYet: "Henüz yok",
     notSet: "Belirlenmedi",
     reputation: "İtibar",
     reputationHome: "Yerel",
@@ -848,6 +857,7 @@ export const tr: Strings = {
       nation: "Uyruk",
       club: "Kulüp",
       contractExpires: "Sözleşme",
+      transferValue: "Değer",
       born: "Doğum",
       currentAbility: "MY",
       potentialAbility: "PY",
@@ -863,6 +873,7 @@ export const tr: Strings = {
       nation: "uyruk",
       club: "kulüp",
       contractExpires: "sözleşme bitişi",
+      transferValue: "bonservis değeri",
     } satisfies Record<PlayerSort, string>,
     filters: {
       toggle: "Filtreler",
@@ -1263,6 +1274,36 @@ export const tr: Strings = {
     refused: (label, reason) => `${label}: ${reason}`,
     rereadFailed: (reason) => `Değerler geri okunamadı: ${reason}`,
     dismiss: "Kapat",
+  },
+
+  competitions: {
+    nav: "Turnuvalar",
+    title: "Turnuva kuralları",
+    intro:
+      "Bir turnuvaya başka bir turnuvanın maç kurallarını ver: kaç yedek kadroya yazılır ve kullanılır. Editör turnuvanın ayarlarını (Kurallar ekranında görünen) ve planlanmış her maçını (kadro seçiminin izlediği) değiştirir.",
+    read: "Turnuvaları oku",
+    reading: "Turnuvalar okunuyor… birkaç saniye sürer",
+    search: "Turnuva ara",
+    count: (shown, total) => `${total} turnuvadan ${shown}`,
+    name: "Turnuva",
+    rules: "Kurallar",
+    matches: "Planlanmış maçlar",
+    ruleSet: (code) => `Kural seti ${code}`,
+    named: (count) => `${count} yedek`,
+    sharedWith: (names) => `${names} gibi`,
+    noRules: "Okunmadı",
+    useRulesOf: "Şunun kurallarını kullan",
+    pick: "Bir turnuva seç",
+    apply: "Uygula",
+    applying: "Uygulanıyor…",
+    applied: (name, settings, fixtures) =>
+      `${name}: kurallar ${settings} ayarda ve ${fixtures} planlanmış maçta değişti. Görmek için kadro seçimini yeniden aç.`,
+    undo: "Son değişikliği geri al",
+    undone: (name) => `${name}: kuralları eski haline döndü.`,
+    nothingToUndo: "Veriler son okunduğundan beri geri alınacak değişiklik yok.",
+    cupNote:
+      "Bir kupa her turu kuradan sonra planlar ve yeni maçlar yine kupanın kendi kurallarını alır: her kuradan sonra yeniden uygula. Yeni sezon büyük olasılıkla her turnuvanın kendi kurallarını geri getirir.",
+    empty: "Eşleşen turnuva yok",
   },
 
   changes: {
@@ -1902,6 +1943,9 @@ export const tr: Strings = {
     liftNone: "Bu takımda cezalı oyuncu yok",
     inspireAll: "Hepsine moral ver",
     inspireAllTitle: "Bu takımdaki her oyuncunun moralini en yüksek değer olan 20'ye ayarla; mutsuzluk nedenlerini de kaldır",
+    removeUnhappinessAll: "Mutsuzluğu kaldır",
+    removeUnhappinessAllTitle:
+      "Bu takımdaki her oyuncunun mutsuzluk nedenlerinin hepsini kaldır, morallerine dokunmadan; Değişiklikler'den geri alınabilir",
     refreshAll: "Hepsini dinlendir",
     refreshAllTitle: "Bu takımdaki her oyuncunun enerjisini ve maç kondisyonunu %100'e ayarla, onları tamamen dinlendir (yorgunluk -500)",
     refreshPlayer: (name) => `${name}: yenile`,

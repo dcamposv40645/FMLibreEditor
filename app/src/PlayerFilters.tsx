@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { AttributeFilters, PLAYER_ATTRIBUTES } from "./AttributeFilters";
 import {
-  AbilityInput,
+  AbilityRange,
   AgeInputs,
   CheckInput,
   ContractEndInput,
@@ -13,7 +13,7 @@ import {
   toPersonFilter,
   type PersonFilterFields,
 } from "./FilterBar";
-import { playerListText, POSITION_LABELS, type PositionKey } from "./labels";
+import { playerListText, POSITION_LABELS, type PositionKey, profileText } from "./labels";
 import type { PlayerFilter } from "./types";
 
 const text = playerListText.filters;
@@ -98,15 +98,17 @@ export function PlayerFilterBar({ fields, onChange, active, genderKnown, actions
       </label>
       {genderKnown && <GenderInput {...input("gender")} />}
       <AgeInputs min={input("minAge")} max={input("maxAge")} />
-      <AbilityInput
-        label={text.minCurrentAbility}
-        title={text.minCurrentAbilityTitle}
-        {...input("minCurrentAbility")}
+      <AbilityRange
+        label={profileText.currentAbilityShort}
+        title={profileText.currentAbility}
+        min={input("minCurrentAbility")}
+        max={input("maxCurrentAbility")}
       />
-      <AbilityInput
-        label={text.minPotentialAbility}
-        title={text.minPotentialAbilityTitle}
-        {...input("minPotentialAbility")}
+      <AbilityRange
+        label={profileText.potentialAbilityShort}
+        title={profileText.potentialAbility}
+        min={input("minPotentialAbility")}
+        max={input("maxPotentialAbility")}
       />
       <TextInput label={text.nation} {...input("nation")} />
       <TextInput label={text.club} {...input("club")} />

@@ -14,7 +14,7 @@ use crate::game::{GAME_EXE, GAME_PLUGIN, GameInfo};
 use crate::health::{Check, Health, Lock, STRUCTURE};
 use crate::locate::{DatePlace, Found, Place, find_retirement_manager, game_date_from};
 use crate::players::{PlayerSummary, read_players};
-use crate::profile::{BuildProfile, Layout, PluginFingerprint, layout_for, profile_for};
+use crate::profile::{BuildProfile, Layout, PluginFingerprint, layout_for, newest_layout_patch, profile_for};
 use crate::retirement::MANAGER_CLASS;
 use crate::rtti::{class_of, mangled};
 use crate::staff::{StaffDetails, StaffSummary, read_staff, read_staff_details};
@@ -173,8 +173,14 @@ impl Session {
         let profile = if profiles_ignored() { None } else { profile_for(fingerprint) };
         let edition = profile.as_ref().map(|p| p.edition).or(game.edition);
         let mut layout = edition.and_then(layout_for).ok_or(SessionError::UnsupportedEdition(edition))?;
-        // What this build lays out otherwise than the edition's layout.
-        if let Some(patch) = profile.as_ref().and_then(|p| p.layout.as_ref()) {
+        // What this build lays out otherwise than the edition's layout; for a build without a profile, what the newest
+        // build the editor knows does.
+        let patch = match &profile {
+            Some(profile) => profile.layout.clone(),
+            None if profiles_ignored() => None,
+            None => newest_layout_patch(fingerprint),
+        };
+        if let Some(patch) = patch {
             patch.apply(&mut layout);
         }
         let hint = profile.as_ref().filter(|_| source == ArraySource::ProfileFirst).map(|p| &p.arrays);

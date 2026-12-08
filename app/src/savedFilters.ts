@@ -45,6 +45,7 @@ const PLAYER_SORTS: Record<PlayerSort, true> = {
   nation: true,
   club: true,
   contractExpires: true,
+  transferValue: true,
 };
 const STAFF_SORTS: Record<StaffSort, true> = {
   currentAbility: true,

@@ -253,3 +253,4 @@ export function fieldLabel(entity: Entity, key: string): string {
 }
 
 export const scoutingText = strings.scouting;
+export const competitionsText = strings.competitions;

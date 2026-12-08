@@ -512,3 +512,15 @@ win = 0x148               # u32 pounds per win
 win_again = 0x14C         # u32, the same as `win` in every settings seen
 draw = 0x150              # u32 pounds per draw
 loss = 0x154              # u32 pounds per loss
+
+# A competition's match rules: how many substitutes are named and used, in how many stoppages (see
+# docs/recon/fm27-competition-rules.md). Found on Steam build 26797085 in July 2038. A league's settings name a rule set
+# by a byte, which its Rules screen follows; each fixture copies the rule set when it is scheduled, and the match's
+# squad selection follows the fixture's copy. Where the rule sets keep their numbers, and where a cup keeps its rule
+# set, is not known: a cup's rules change only in the fixtures already made.
+[competition_rules]
+league_rule_set = 0x146   # in a league's settings ([prize_money] settings): u8, the rule set
+fixture = "sicomps::FIXTURE"
+fixture_rule_set = 0x3E   # in a fixture: u8, the rule set it was scheduled with
+fixture_name = 0x20       # in a fixture: pointer to its db::FIXTURE_NAME
+name_competition = 0x18   # in that: pointer to the competition

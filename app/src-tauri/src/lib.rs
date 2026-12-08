@@ -10,14 +10,14 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use fmlibre_core::{
     ArraySource, Buyer, CaptainRole, CaptainSet, Change, Clause, ClauseSet, ClubDetails, ClubFilter, ClubIndex,
-    ClubMove, ClubSummary, Coded, EditError, Entity, EntityArrays, ExportFormat, ExportHeader, Exported, FeePlan,
-    Field, FmDate, GAME_EXE, GAME_PLUGIN, GameInfo, GraphicsCounts, GraphicsIndex, HOMEGROWN_RULES, Healed, Health,
-    Kind, LOAN_EXPIRES, LOAN_OPTION_FEE, Lifted, Listed, Loan, MoveError, MovePlan, MoveTerms, Nation, NewContract,
-    NewLoan, NewStaffContract, Operation, Paid, Picture, Planned, PlayerDetails, PlayerFilter, PlayerIndex,
-    PlayerOrder, PlayerSummary, ROLES, RelationSet, RetirementSet, Role, SCOUT_POSITIONS, ScoutError, ScoutPosition,
-    ScoutRequest, Scouted, SearchIndex, Session, SessionError, Skipped, SquadReport, StadiumName, StadiumRename,
-    StaffChange, StaffDetails, StaffFilter, StaffIndex, StaffOrder, StaffPlan, Target, Tie, TieTarget, find_game,
-    nations, sort_players, sort_staff,
+    ClubMove, ClubSummary, Coded, CompetitionRules, EditError, Entity, EntityArrays, ExportFormat, ExportHeader,
+    Exported, FeePlan, Field, FmDate, GAME_EXE, GAME_PLUGIN, GameInfo, GraphicsCounts, GraphicsIndex, HOMEGROWN_RULES,
+    Healed, Health, Kind, LOAN_EXPIRES, LOAN_OPTION_FEE, Lifted, Listed, Loan, MoveError, MovePlan, MoveTerms, Nation,
+    NewContract, NewLoan, NewStaffContract, Operation, Paid, Picture, Planned, PlayerDetails, PlayerFilter,
+    PlayerIndex, PlayerOrder, PlayerSummary, ROLES, RelationSet, RetirementSet, Role, RulesChange, RulesError,
+    SCOUT_POSITIONS, ScoutError, ScoutPosition, ScoutRequest, Scouted, SearchIndex, Session, SessionError, Skipped,
+    SquadReport, StadiumName, StadiumRename, StaffChange, StaffDetails, StaffFilter, StaffIndex, StaffOrder, StaffPlan,
+    Target, Tie, TieTarget, find_game, nations, sort_players, sort_staff,
 };
 use fmlibre_mem::{Process, find_processes, is_current_process_elevated, list_modules};
 use serde::{Deserialize, Serialize};
@@ -60,6 +60,9 @@ struct Connection {
     /// The in-game date when the lists were read, or last told to the window: a later one means the game has moved
     /// on (or loaded another save), and the window reads it again (see `game_moved`).
     read_on: Option<FmDate>,
+    /// The competitions given another's rules since the lists were read, the last last, for their undo. A reload drops
+    /// them: what they wrote may have moved.
+    rules_done: Vec<RulesChange>,
 }
 
 /// How often the balances of frozen clubs, the attributes, energy and sharpness of frozen players, the attributes of
@@ -413,6 +416,7 @@ impl Connection {
             save,
             clubs_seen,
             read_on,
+            rules_done: Vec::new(),
         })
     }
 
@@ -1748,6 +1752,8 @@ enum TeamAction {
     LiftBans,
     /// Morale to the top.
     Inspire,
+    /// The reasons to be unhappy gone, morale left as it is.
+    RemoveUnhappiness,
     /// Energy and match sharpness to 100%.
     Refresh,
     /// Every attribute to its best: 20, or 1 where lower is better.
@@ -2349,6 +2355,85 @@ fn search_clubs(
         filter.women = Some(woman);
     }
     Ok(page(&connection.clubs, &query, limit, |c| filter.matches(c), |_| {}))
+}
+
+impl From<RulesError> for Failure {
+    fn from(err: RulesError) -> Self {
+        match err {
+            RulesError::Write(err) => err.into(),
+            RulesError::Memory(err) => err.into(),
+            other => {
+                let code = match other {
+                    RulesError::NotInLayout => "rules.notInLayout",
+                    RulesError::NoClass { .. } => "rules.noClass",
+                    RulesError::NoCompetition { .. } => "rules.noCompetition",
+                    RulesError::UnknownRuleSet { .. } => "rules.unknownRuleSet",
+                    _ => "rules.nothing",
+                };
+                Failure::new(code, other.to_string())
+            }
+        }
+    }
+}
+
+/// What giving a competition another's rules changed: how many league settings and fixtures.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct RulesReport {
+    competition: String,
+    settings: usize,
+    fixtures: usize,
+}
+
+impl RulesReport {
+    fn of(change: &RulesChange) -> Self {
+        Self { competition: change.competition.name.clone(), settings: change.settings, fixtures: change.fixtures }
+    }
+}
+
+/// Every competition with league settings or fixtures, and the rule set each plays by: how many substitutes are named
+/// and used (see `competition_rules.rs`). One pass over the game's memory, a few seconds. Only reads memory.
+#[tauri::command]
+async fn competition_rules(app: tauri::AppHandle) -> Result<Vec<CompetitionRules>, Failure> {
+    tauri::async_runtime::spawn_blocking(move || -> Result<Vec<CompetitionRules>, Failure> {
+        let state = app.state::<AppState>();
+        let guard = state.0.lock()?;
+        let connection = guard.as_ref().ok_or_else(not_connected)?;
+        Ok(connection.session.competition_rules()?)
+    })
+    .await?
+}
+
+/// Gives the competition `uid` the rule set `rule_set`, one another competition plays by: in its league settings, which
+/// its Rules screen follows, and in every fixture of it, which its matches follow. Kept for `undo_competition_rules`.
+#[tauri::command]
+async fn set_competition_rules(app: tauri::AppHandle, uid: u32, rule_set: u8) -> Result<RulesReport, Failure> {
+    tauri::async_runtime::spawn_blocking(move || -> Result<RulesReport, Failure> {
+        let state = app.state::<AppState>();
+        let mut guard = state.0.lock()?;
+        let connection = guard.as_mut().ok_or_else(not_connected)?;
+        let plan = connection.session.plan_rules_change(uid, rule_set)?;
+        let done = connection.session.apply_rules_change(&plan)?;
+        let report = RulesReport::of(&done);
+        connection.rules_done.push(done);
+        Ok(report)
+    })
+    .await?
+}
+
+/// Puts back the last competition's rules changed since the lists were read; none when there is none to put back.
+#[tauri::command]
+fn undo_competition_rules(state: State<'_, AppState>) -> Result<Option<RulesReport>, Failure> {
+    let mut guard = state.0.lock()?;
+    let connection = guard.as_mut().ok_or_else(not_connected)?;
+    let Some(done) = connection.rules_done.pop() else {
+        return Ok(None);
+    };
+    if let Err(err) = connection.session.undo_rules_change(&done) {
+        connection.rules_done.push(done);
+        return Err(err.into());
+    }
+    Ok(Some(RulesReport::of(&done)))
 }
 
 /// Writes the players `query` and `filter` select, in `order`, to a new file in the exports folder as `format`: what
@@ -3586,6 +3671,7 @@ fn team_action(state: State<'_, AppState>, club: u32, team: usize, action: TeamA
         }
         // Morale at its best, and the reasons to be unhappy gone, as FMRTE's Inspire does.
         TeamAction::Inspire => &[("morale", 20), ("contract.unhappiness", 0)],
+        TeamAction::RemoveUnhappiness => &[("contract.unhappiness", 0)],
         TeamAction::Refresh => REFRESHED,
         TeamAction::MaxAttributes => &[],
     };
@@ -3824,6 +3910,9 @@ pub fn run() {
             search_clubs,
             export_players,
             export_clubs,
+            competition_rules,
+            set_competition_rules,
+            undo_competition_rules,
             open_export,
             show_export,
             player_details,
