@@ -1,0 +1,19 @@
+# FM27, Steam build 26797085, on macOS on Intel. Taken from the original project's profile of this build
+# (tozmoz/FMLibreEditor, "Know Steam build 26797085"), keeping only what this copy reads: its game_ui, [layout.tactics]
+# are left out until this copy has the code that reads them.
+name = "FM27 Steam build 26797085 (macOS, Intel)"
+edition = 27
+storefront = "steam"
+current_date = 0x5D2D6F0
+retirement_manager = 0x5D23EE0
+
+[plugin]
+uuid = "D1D81C1A-44AD-3342-B6D4-B8DDF2EA6B61"
+
+[arrays]
+players = 0x5D4D338
+staff = 0x5D4D380
+clubs = 0x5D4D4F0
+
+[layout.club_finance]
+corporate = 0x8AD

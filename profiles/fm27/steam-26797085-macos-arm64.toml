@@ -1,0 +1,20 @@
+# FM27, Steam build 26797085, on macOS on Apple silicon. Taken from the original project's profile of this build
+# (tozmoz/FMLibreEditor, "Know Steam build 26797085"), keeping only what this copy reads: its game_ui, tactics_manager,
+# training_manager, prize_money, squad_rules, sponsorships, [national_teams], [layout.tactics] are left out until this
+# copy has the code that reads them.
+name = "FM27 Steam build 26797085 (macOS, Apple silicon)"
+edition = 27
+storefront = "steam"
+current_date = 0x5791DC8
+retirement_manager = 0x57882B8
+
+[plugin]
+uuid = "F53EAD40-BD51-307F-9BD8-BA24577BF2AF"
+
+[arrays]
+players = 0x57B2FB8
+staff = 0x57B3000
+clubs = 0x57B3170
+
+[layout.club_finance]
+corporate = 0x8AD
