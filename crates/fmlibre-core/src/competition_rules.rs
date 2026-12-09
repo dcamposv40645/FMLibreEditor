@@ -191,6 +191,38 @@ impl Session {
         Ok(RulesChange { competition, to, settings, fixtures, patches: patches.0 })
     }
 
+    /// Works out keeping each competition of `kept` (UID, rule set) on its rule set, in one pass over the game's
+    /// memory: its league settings and fixtures that name another, as a new round after a cup's draw or a new season's
+    /// stages and fixtures do. The rule set need not be one a competition plays by now: it was when it was chosen. A
+    /// competition with nothing to change, or none in the game, is left out. Nothing is written.
+    pub fn plan_kept_rules(&self, kept: &[(u32, u8)]) -> Result<Vec<RulesChange>, RulesError> {
+        let found = self.find_rules()?;
+        let mut changes = Vec::new();
+        for target in found.into_values() {
+            let Some(competition) = target.competition else {
+                continue;
+            };
+            let Some(&(_, to)) = kept.iter().find(|&&(uid, to)| uid == competition.uid && to > UNSET) else {
+                continue;
+            };
+            let mut patches = Patches::default();
+            let mut settings = 0;
+            for &(address, rule_set) in target.settings.iter().filter(|&&(_, rule_set)| rule_set != to) {
+                patches.push(address, [rule_set], [to]);
+                settings += 1;
+            }
+            let mut fixtures = 0;
+            for &(address, rule_set) in target.fixtures.iter().filter(|&&(_, rule_set)| rule_set != to) {
+                patches.push(address, [rule_set], [to]);
+                fixtures += 1;
+            }
+            if !patches.0.is_empty() {
+                changes.push(RulesChange { competition, to, settings, fixtures, patches: patches.0 });
+            }
+        }
+        Ok(changes)
+    }
+
     /// Writes a planned change and returns it, for its undo. Every byte must still be what the plan read; when a write
     /// fails, the ones before it are put back. Refused while the game may not be edited (see
     /// [`Session::structure_lock`]).

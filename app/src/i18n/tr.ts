@@ -1304,6 +1304,15 @@ export const tr: Strings = {
     cupNote:
       "Bir kupa her turu kuradan sonra planlar ve yeni maçlar yine kupanın kendi kurallarını alır: her kuradan sonra yeniden uygula. Yeni sezon büyük olasılıkla her turnuvanın kendi kurallarını geri getirir.",
     empty: "Eşleşen turnuva yok",
+    keep: "Her yeni tur ve sezon için koru",
+    keepTitle:
+      "Editör açıkken, bir kupanın sonraki turları ve her yeni sezonun maçları da bu kuralları alır, bu kayıtta, editörü yeniden başlattıktan sonra da",
+    kept: "Korunuyor",
+    stopKeeping: "Korumayı bırak",
+    keptNow: (name) => `${name}: bu kurallar bundan sonra, sonraki tur ve sezonlarda da korunur.`,
+    stopped: (name) => `${name}: sonraki tur ve sezonları yeniden kendi kurallarını alır.`,
+    keptNote:
+      "Korunan kurallar, oyun bir gün ilerlediğinde, editör açıkken yeni maçlara verilir: oynarken açık bırak.",
   },
 
   changes: {

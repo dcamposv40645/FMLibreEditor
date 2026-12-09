@@ -53,12 +53,16 @@ export function CompetitionsView({ version, active }: CompetitionsViewProps) {
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState<number | null>(null);
   const [source, setSource] = useState<string>("");
+  // The competitions kept on another's rules, by UID, with the rule set; whether Apply keeps them.
+  const [kept, setKept] = useState<Record<string, number>>({});
+  const [keep, setKeep] = useState(true);
 
   const read = useCallback(async () => {
     setBusy(text.reading);
     setError(null);
     try {
       setRules(await call<CompetitionRules[]>("competition_rules"));
+      setKept(await call<Record<string, number>>("kept_competition_rules"));
       setReadFor(version);
     } catch (e) {
       setError(describeError(e));
@@ -111,15 +115,37 @@ export function CompetitionsView({ version, active }: CompetitionsViewProps) {
     setError(null);
     setMessage(null);
     try {
-      const report = await call<RulesReport>("set_competition_rules", { uid: target.competition.uid, ruleSet });
-      setMessage(text.applied(report.competition, report.settings, report.fixtures));
-      onEdited();
+      const report = await call<RulesReport>("set_competition_rules", { uid: target.competition.uid, ruleSet, keep });
+      const name = target.competition.name;
+      const changed = report.settings + report.fixtures > 0;
+      setMessage(
+        [changed && text.applied(name, report.settings, report.fixtures), keep && text.keptNow(name)]
+          .filter(Boolean)
+          .join(" "),
+      );
+      if (changed) {
+        onEdited();
+      }
     } catch (e) {
       setError(describeError(e));
     } finally {
       setBusy(null);
     }
     await read();
+  };
+
+  const stopKeeping = async () => {
+    if (!target) {
+      return;
+    }
+    setError(null);
+    try {
+      await call("stop_keeping_rules", { uid: target.competition.uid });
+      setMessage(text.stopped(target.competition.name));
+      setKept(await call<Record<string, number>>("kept_competition_rules"));
+    } catch (e) {
+      setError(describeError(e));
+    }
   };
 
   const undo = async () => {
@@ -150,6 +176,7 @@ export function CompetitionsView({ version, active }: CompetitionsViewProps) {
         <h2>{text.title}</h2>
         <p className="muted">{text.intro}</p>
         <p className="muted">{text.cupNote}</p>
+        <p className="muted">{text.keptNote}</p>
       </header>
 
       <div className="toolbar">
@@ -197,6 +224,10 @@ export function CompetitionsView({ version, active }: CompetitionsViewProps) {
               ))}
             </select>
           </label>
+          <label className="competitions-keep" title={text.keepTitle}>
+            <input type="checkbox" checked={keep} onChange={(e) => setKeep(e.currentTarget.checked)} />
+            {text.keep}
+          </label>
           <button
             type="button"
             className="primary"
@@ -206,6 +237,11 @@ export function CompetitionsView({ version, active }: CompetitionsViewProps) {
           >
             {text.apply}
           </button>
+          {kept[target.competition.uid] !== undefined && (
+            <button type="button" onClick={() => void stopKeeping()} disabled={busy !== null}>
+              {text.stopKeeping}
+            </button>
+          )}
         </div>
       )}
 
@@ -236,6 +272,11 @@ export function CompetitionsView({ version, active }: CompetitionsViewProps) {
                   <td>{r.competition.name}</td>
                   <td>
                     {set === null ? <span className="muted">{text.noRules}</span> : describe(set)}
+                    {kept[r.competition.uid] !== undefined && (
+                      <span className="competitions-kept" title={describe(kept[r.competition.uid])}>
+                        {text.kept}
+                      </span>
+                    )}
                     {others.length > 0 && (
                       <div className="sub muted">
                         {text.sharedWith(others.slice(0, 3).join(", ") + (others.length > 3 ? "…" : ""))}

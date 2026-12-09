@@ -1279,6 +1279,15 @@ export const id: Strings = {
     cupNote:
       "Piala menjadwalkan tiap babak setelah undiannya, dan pertandingan baru kembali memakai aturan piala itu: terapkan lagi setelah tiap undian. Musim baru kemungkinan besar mengembalikan aturan tiap kompetisi.",
     empty: "Tidak ada kompetisi yang cocok",
+    keep: "Pertahankan untuk setiap babak dan musim baru",
+    keepTitle:
+      "Selama editor terbuka, babak berikutnya sebuah piala dan pertandingan setiap musim baru juga mendapat aturan ini, di save ini, juga setelah editor dibuka ulang",
+    kept: "Dipertahankan",
+    stopKeeping: "Berhenti mempertahankan",
+    keptNow: (name: string) => `${name}: aturan ini dipertahankan mulai sekarang, juga untuk babak dan musim berikutnya.`,
+    stopped: (name: string) => `${name}: babak dan musim berikutnya kembali memakai aturannya sendiri.`,
+    keptNote:
+      "Aturan yang dipertahankan diberikan ke pertandingan baru setelah game maju sehari, selama editor terbuka: biarkan terbuka saat bermain.",
   },
 
   changes: {

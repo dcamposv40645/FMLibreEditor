@@ -63,11 +63,20 @@ struct Connection {
     /// The competitions given another's rules since the lists were read, the last last, for their undo. A reload drops
     /// them: what they wrote may have moved.
     rules_done: Vec<RulesChange>,
+    /// The competitions kept on another's rules, by UID, with the rule set: their new rounds and seasons get it too
+    /// (see `hold_rules`). Read from the file that remembers them for this save.
+    kept_rules: BTreeMap<u32, u8>,
+    /// The in-game date the kept rules were last held on: they are held again once the game has moved on.
+    rules_held_on: Option<FmDate>,
 }
 
 /// How often the balances of frozen clubs, the attributes, energy and sharpness of frozen players, the attributes of
 /// frozen members of staff and the names of renamed stadiums are looked at.
 const FREEZE_EVERY: Duration = Duration::from_secs(2);
+
+/// How often the competitions kept on another's rules are looked at: only once the game has moved on a day since the
+/// last look (see `Connection::hold_rules`).
+const RULES_EVERY: Duration = Duration::from_secs(20);
 
 /// How long after the game's clubs moved (a save loaded) the hold looks often whether the game has the save the lists
 /// were read from, while it may still be loading it, how often, and how often after that.
@@ -209,11 +218,15 @@ struct RememberedSave {
     /// it.
     #[serde(default)]
     stadiums: BTreeMap<u32, HeldName>,
+    /// The competitions kept on another's rules, by UID, with the rule set; not in the files of versions before it.
+    #[serde(default)]
+    rules: BTreeMap<u32, u8>,
 }
 
 impl RememberedSave {
     fn is_empty(&self) -> bool {
-        self.players.is_empty()
+        self.rules.is_empty()
+            && self.players.is_empty()
             && self.staff.is_empty()
             && self.clubs.is_empty()
             && self.fitness.is_empty()
@@ -417,6 +430,8 @@ impl Connection {
             clubs_seen,
             read_on,
             rules_done: Vec::new(),
+            kept_rules: BTreeMap::new(),
+            rules_held_on: None,
         })
     }
 
@@ -636,6 +651,53 @@ impl Connection {
         let plan = self.session.plan_stadium_rename(club, &renamed.from)?;
         self.session.apply_stadium_rename(&plan)?;
         Ok(())
+    }
+
+    /// Reads the competitions kept on another's rules in this save from the file at `path`; they are held from the
+    /// next look on (see `hold_rules`).
+    fn load_kept_rules(&mut self, path: Option<&Path>) {
+        self.kept_rules = match (path, &self.save) {
+            (Some(path), Some(save)) => {
+                Remembered::read(path).saves.get(save).map(|save| save.rules.clone()).unwrap_or_default()
+            }
+            _ => BTreeMap::new(),
+        };
+        self.rules_held_on = None;
+    }
+
+    /// Gives each competition kept on another's rules that rule set where it has another: in the fixtures of a new round
+    /// after a cup's draw, and a new season's stages and fixtures. Once a day of the game at most, as it reads the
+    /// whole of the game's memory (a few seconds); only where the editor may write. Returns how many fixtures it
+    /// changed.
+    fn hold_rules(&mut self) -> usize {
+        let Some(today) = self.session.game_date() else {
+            return 0;
+        };
+        if self.kept_rules.is_empty() || self.rules_held_on == Some(today) || self.session.structure_lock().is_some() {
+            return 0;
+        }
+        self.rules_held_on = Some(today);
+        let kept: Vec<(u32, u8)> = self.kept_rules.iter().map(|(&uid, &rule_set)| (uid, rule_set)).collect();
+        let Ok(changes) = self.session.plan_kept_rules(&kept) else {
+            return 0;
+        };
+        changes.iter().filter_map(|change| self.session.apply_rules_change(change).ok()).map(|done| done.fixtures).sum()
+    }
+
+    /// Keeps the competition `uid` on the rule set `rule_set` from now on, or no longer (`None`), and remembers it.
+    fn keep_rules(&mut self, path: Option<&Path>, uid: u32, rule_set: Option<u8>) {
+        match rule_set {
+            Some(rule_set) => self.kept_rules.insert(uid, rule_set),
+            None => self.kept_rules.remove(&uid),
+        };
+        self.remember(path, |save| match rule_set {
+            Some(rule_set) => {
+                save.rules.insert(uid, rule_set);
+            }
+            None => {
+                save.rules.remove(&uid);
+            }
+        });
     }
 
     /// Changes, with `change`, what the file at `path` remembers as frozen in this save. Without a file or a known
@@ -2214,6 +2276,7 @@ async fn connect(state: State<'_, AppState>, file: State<'_, FrozenFile>) -> Res
         let process = Process::open_read_write(pid).or_else(|_| Process::open_read(pid))?;
         let mut connection = Connection::load(Session::connect(process, ArraySource::ProfileFirst)?, Vec::new())?;
         let refrozen = connection.restore_frozen(path.as_deref());
+        connection.load_kept_rules(path.as_deref());
         Ok((connection, refrozen))
     })
     .await??;
@@ -2255,6 +2318,7 @@ async fn reload(state: State<'_, AppState>, file: State<'_, FrozenFile>) -> Resu
         let mut session = old.session;
         session.find_missing_arrays();
         let mut connection = Connection::load(session, old.log)?;
+        connection.load_kept_rules(path.as_deref());
         if connection.save == save {
             connection.frozen = frozen;
             // A save loaded again has its stadiums' own names back: the ones the editor gave are given again now.
@@ -2406,24 +2470,46 @@ async fn competition_rules(app: tauri::AppHandle) -> Result<Vec<CompetitionRules
 
 /// Gives the competition `uid` the rule set `rule_set`, one another competition plays by: in its league settings, which
 /// its Rules screen follows, and in every fixture of it, which its matches follow. Kept for `undo_competition_rules`.
+/// With `keep`, its next rounds and seasons get it too, for as long as the app runs, in this save (see
+/// `Connection::hold_rules`); a competition that plays by it already is kept on it all the same.
 #[tauri::command]
-async fn set_competition_rules(app: tauri::AppHandle, uid: u32, rule_set: u8) -> Result<RulesReport, Failure> {
+async fn set_competition_rules(
+    app: tauri::AppHandle,
+    uid: u32,
+    rule_set: u8,
+    keep: bool,
+) -> Result<RulesReport, Failure> {
     tauri::async_runtime::spawn_blocking(move || -> Result<RulesReport, Failure> {
+        let path = app.state::<FrozenFile>().0.clone();
         let state = app.state::<AppState>();
         let mut guard = state.0.lock()?;
         let connection = guard.as_mut().ok_or_else(not_connected)?;
-        let plan = connection.session.plan_rules_change(uid, rule_set)?;
-        let done = connection.session.apply_rules_change(&plan)?;
-        let report = RulesReport::of(&done);
-        connection.rules_done.push(done);
+        let report = match connection.session.plan_rules_change(uid, rule_set) {
+            Ok(plan) => {
+                let done = connection.session.apply_rules_change(&plan)?;
+                let report = RulesReport::of(&done);
+                connection.rules_done.push(done);
+                report
+            }
+            // Nothing to change now: there is still something to keep.
+            Err(RulesError::Nothing) if keep => RulesReport { competition: String::new(), settings: 0, fixtures: 0 },
+            Err(err) => return Err(err.into()),
+        };
+        if keep {
+            connection.keep_rules(path.as_deref(), uid, Some(rule_set));
+        }
         Ok(report)
     })
     .await?
 }
 
-/// Puts back the last competition's rules changed since the lists were read; none when there is none to put back.
+/// Puts back the last competition's rules changed since the lists were read; none when there is none to put back. The
+/// competition is no longer kept on those rules.
 #[tauri::command]
-fn undo_competition_rules(state: State<'_, AppState>) -> Result<Option<RulesReport>, Failure> {
+fn undo_competition_rules(
+    state: State<'_, AppState>,
+    file: State<'_, FrozenFile>,
+) -> Result<Option<RulesReport>, Failure> {
     let mut guard = state.0.lock()?;
     let connection = guard.as_mut().ok_or_else(not_connected)?;
     let Some(done) = connection.rules_done.pop() else {
@@ -2433,7 +2519,28 @@ fn undo_competition_rules(state: State<'_, AppState>) -> Result<Option<RulesRepo
         connection.rules_done.push(done);
         return Err(err.into());
     }
+    if connection.kept_rules.get(&done.competition.uid) == Some(&done.to) {
+        connection.keep_rules(file.0.as_deref(), done.competition.uid, None);
+    }
     Ok(Some(RulesReport::of(&done)))
+}
+
+/// The competitions kept on another's rules in this save, by UID, with the rule set.
+#[tauri::command]
+fn kept_competition_rules(state: State<'_, AppState>) -> Result<BTreeMap<u32, u8>, Failure> {
+    let guard = state.0.lock()?;
+    let connection = guard.as_ref().ok_or_else(not_connected)?;
+    Ok(connection.kept_rules.clone())
+}
+
+/// Stops keeping the competition `uid` on another's rules: what it plays by now stays, and its next rounds and seasons
+/// take its own.
+#[tauri::command]
+fn stop_keeping_rules(state: State<'_, AppState>, file: State<'_, FrozenFile>, uid: u32) -> Result<(), Failure> {
+    let mut guard = state.0.lock()?;
+    let connection = guard.as_mut().ok_or_else(not_connected)?;
+    connection.keep_rules(file.0.as_deref(), uid, None);
+    Ok(())
 }
 
 /// Writes the players `query` and `filter` select, in `order`, to a new file in the exports folder as `format`: what
@@ -3886,6 +3993,21 @@ pub fn run() {
                     }
                 }
             });
+            // The competitions kept on another's rules: once the game has moved on a day, its new fixtures (a cup's next
+            // round, a new season's) get those rules too. A look reads the whole of the game's memory, so it is not
+            // made as often as the freezing's.
+            let handle = app.handle().clone();
+            std::thread::spawn(move || {
+                loop {
+                    std::thread::sleep(RULES_EVERY);
+                    let state = handle.state::<AppState>();
+                    if let Ok(mut guard) = state.0.lock()
+                        && let Some(connection) = guard.as_mut()
+                    {
+                        connection.hold_rules();
+                    }
+                }
+            });
             let graphics = app.state::<Graphics>().0.clone();
             std::thread::spawn(move || {
                 let index = root.map_or_else(GraphicsIndex::default, |root| GraphicsIndex::scan(&root));
@@ -3913,6 +4035,8 @@ pub fn run() {
             competition_rules,
             set_competition_rules,
             undo_competition_rules,
+            kept_competition_rules,
+            stop_keeping_rules,
             open_export,
             show_export,
             player_details,

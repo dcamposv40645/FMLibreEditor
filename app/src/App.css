@@ -6034,3 +6034,20 @@ button.danger:hover:not(:disabled) {
 .competitions-grid .sub {
   font-size: 12px;
 }
+
+.competitions-keep {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* A competition kept on another's rules: a small tag after its rules. */
+.competitions-kept {
+  margin-left: 8px;
+  padding: 0 6px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  font-size: 11.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+}

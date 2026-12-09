@@ -1407,6 +1407,15 @@ export const en = {
     cupNote:
       "A cup schedules each round after its draw, and the new matches take the cup's own rules again: apply once more after each draw. A new season most likely brings every competition's own rules back.",
     empty: "No competition matches",
+    keep: "Keep for every new round and season",
+    keepTitle:
+      "While the editor is open, a cup's next rounds and every new season's matches get these rules too, in this save, after you restart the editor as well",
+    kept: "Kept",
+    stopKeeping: "Stop keeping",
+    keptNow: (name: string) => `${name}: these rules are kept from now on, for its next rounds and seasons too.`,
+    stopped: (name: string) => `${name}: its next rounds and seasons take its own rules again.`,
+    keptNote:
+      "Kept rules are given to new matches once the game has moved on a day, while the editor is open: leave it open while you play.",
   },
 
   /** The Changes view: what was written to the game this session. */

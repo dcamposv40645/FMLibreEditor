@@ -1386,6 +1386,15 @@ export const it: Strings = {
     cupNote:
       "Una coppa programma ogni turno dopo il sorteggio, e le nuove partite riprendono le regole della coppa: applica di nuovo dopo ogni sorteggio. Una nuova stagione molto probabilmente riporta le regole di ogni competizione.",
     empty: "Nessuna competizione corrisponde",
+    keep: "Mantieni per ogni nuovo turno e stagione",
+    keepTitle:
+      "Finché l'editor è aperto, i prossimi turni di una coppa e le partite di ogni nuova stagione ricevono anche queste regole, in questa partita, anche dopo aver riavviato l'editor",
+    kept: "Mantenute",
+    stopKeeping: "Smetti di mantenere",
+    keptNow: (name) => `${name}: queste regole sono mantenute da ora, anche per i prossimi turni e stagioni.`,
+    stopped: (name) => `${name}: i prossimi turni e stagioni riprendono le sue regole.`,
+    keptNote:
+      "Le regole mantenute vanno alle nuove partite quando il gioco avanza di un giorno, con l'editor aperto: lascialo aperto mentre giochi.",
   },
 
   changes: {

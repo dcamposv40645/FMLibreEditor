@@ -1353,6 +1353,15 @@ export const es: Strings = {
     cupNote:
       "Una copa programa cada ronda tras su sorteo, y los partidos nuevos vuelven a tener las reglas de la copa: aplica otra vez tras cada sorteo. Lo más probable es que una nueva temporada devuelva a cada competición sus propias reglas.",
     empty: "Ninguna competición coincide",
+    keep: "Mantener en cada nueva ronda y temporada",
+    keepTitle:
+      "Mientras el editor esté abierto, las próximas rondas de una copa y los partidos de cada nueva temporada también reciben estas reglas, en esta partida, también tras reiniciar el editor",
+    kept: "Mantenidas",
+    stopKeeping: "Dejar de mantener",
+    keptNow: (name) => `${name}: estas reglas se mantienen desde ahora, también en sus próximas rondas y temporadas.`,
+    stopped: (name) => `${name}: sus próximas rondas y temporadas vuelven a tener sus propias reglas.`,
+    keptNote:
+      "Las reglas mantenidas se aplican a los partidos nuevos cuando el juego avanza un día, con el editor abierto: déjalo abierto mientras juegas.",
   },
 
   changes: {
